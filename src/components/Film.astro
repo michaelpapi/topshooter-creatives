@@ -1,0 +1,43 @@
+---
+import type { Film } from '../data/site';
+import { profile } from '../data/site';
+interface Props { film: Film }
+const { film } = Astro.props;
+const name = [film.title, film.artist && `by ${film.artist}`].filter(Boolean).join(' ') || film.role;
+const time = film.seconds ? `${Math.floor(film.seconds / 60)}:${String(film.seconds % 60).padStart(2, '0')}` : '';
+const poster = film.poster ?? (film.youtube ? `https://i.ytimg.com/vi/${film.youtube}/hqdefault.jpg` : undefined);
+const playable = !!(film.video || film.youtube);
+---
+<figure class:list={['film', { v: film.vertical }]}>
+  <div class="frame">
+    {playable ? (
+      <>
+        {poster && <img src={poster} alt="" loading="lazy" decoding="async" />}
+        <button
+          class="play"
+          type="button"
+          data-video={film.video}
+          data-youtube={film.video ? undefined : film.youtube}
+          data-poster={film.poster}
+          data-vertical={film.vertical ? '' : undefined}
+          aria-label={`Play ${name}${time ? `, ${time}` : ''}`}
+        >
+          <span><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
+        </button>
+      </>
+    ) : film.poster ? (
+      <img src={film.poster} alt={name} loading="lazy" />
+    ) : (
+      <div class="placeholder">
+        <span class="soon">CUT ARRIVING</span>
+        <strong>{film.title}</strong>
+        {film.artist && <em>{film.artist}</em>}
+      </div>
+    )}
+  </div>
+  <figcaption class="film-meta">
+    {(film.title || film.artist) && <span class="who">{film.title && <b>{film.title}</b>}{film.artist && <span>{film.artist}</span>}</span>}
+    <span class="what">{film.role}{film.year ? `, ${film.year}` : ''}{time && <time>{time}</time>}</span>
+    {!playable && <a href={film.link ?? profile.instagram} target="_blank" rel="noopener">Watch on Instagram</a>}
+  </figcaption>
+</figure>

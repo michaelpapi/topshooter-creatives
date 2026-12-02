@@ -1,0 +1,325 @@
+---
+import Film from './Film.astro';
+import {
+  profile, scenes, showreel, musicVideos, visualizers, musicProcess, commercialWork, fashionFilms, commercialServices, aiTools,
+  photos, photoKinds, motion, photoCoverage, postServices, grades, tools, experience, collaborators, education, projectTypes,
+} from '../data/site';
+import type { SceneId } from '../data/site';
+
+interface Props { start?: SceneId | 'top'; modelUrls?: Record<string, string> }
+const { start = 'top', modelUrls } = Astro.props;
+const s = Object.fromEntries(scenes.map((x) => [x.id, x]));
+const startShot = start === 'top' ? 0 : scenes.findIndex((x) => x.id === start) + 1;
+const placeholderFrames = ['Soundcity Fest', 'Trace campus tour', 'Wedding', 'Portrait', 'Corporate event', 'Commercial'];
+const year = new Date().getFullYear();
+---
+<a class="skip" href="#reel">Skip to the work</a>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="flash" aria-hidden="true"></div>
+<div class="load-cue" aria-hidden="true"><span>Setting up the set</span><i></i></div>
+{modelUrls && <script type="application/json" id="model-urls" set:html={JSON.stringify(modelUrls)} />}
+<script type="application/json" id="print-urls" set:html={JSON.stringify(photos.filter((p) => p.print).map((p) => p.src.replace('/img/photos/', '/img/prints/')))} />
+<dialog class="viewer" id="viewer" aria-label="Viewer">
+  <button class="viewer-close" type="button" data-viewer-close aria-label="Close">✕</button>
+  <button class="viewer-nav prev" type="button" data-viewer-prev aria-label="Previous photo"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+  <div class="viewer-stage" data-viewer-stage></div>
+  <button class="viewer-nav next" type="button" data-viewer-next aria-label="Next photo"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+  <p class="viewer-cap" data-viewer-cap aria-live="polite"></p>
+</dialog>
+
+<div class="finder" aria-hidden="true">
+  <div class="bar top"></div>
+  <div class="bar bottom"></div>
+  <div class="lines"><i></i><i></i><i></i><i></i></div>
+  <div class="centre"></div>
+  <div class="hud low">
+    <div class="group">
+      <span class="rec">REC</span>
+      <span class="tc" data-tc>00:00:00:00</span>
+      <span class="slate-name" data-slate>SC 01  TOPSHOOTER</span>
+    </div>
+    <div class="group readout">
+      <span>4K 24P</span><span>ISO 800</span><span>180°</span><span data-grade-name>LUT TEAL/ORANGE</span>
+    </div>
+  </div>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="#top" data-go="0">Topshooter <small>Creatives</small></a>
+  <nav aria-label="Main">
+    <button class="btn small" type="button" data-shotlist aria-expanded="false" aria-controls="shotlist">Shot list</button>
+    <a class="btn small hot" href="#book" data-go="book">Book a shoot</a>
+  </nav>
+</header>
+
+<div class="shotlist" id="shotlist" role="dialog" aria-modal="true" aria-label="Shot list">
+  <div class="sheet">
+    <header>
+      <h2>Shot list</h2>
+      <button class="close-x" type="button" data-shotlist-close aria-label="Close the shot list">✕</button>
+    </header>
+    <ol>
+      <li><a href="#top" data-go="0"><span>SC 01</span>Opening</a></li>
+      {scenes.map((x, i) => (
+        <li><a href={`#${x.id}`} data-go={x.id}><span>SC {String(i + 2).padStart(2, '0')}</span>{x.name}</a></li>
+      ))}
+    </ol>
+  </div>
+</div>
+
+<main id="top" data-start={startShot}>
+  <!-- SC 01: opening -->
+  <section class="shot hero" data-shot data-stage-hit data-slate="TOPSHOOTER" aria-labelledby="hero-title">
+    <div class="title">
+      <h1 id="hero-title">Directed, shot and cut, anywhere.</h1>
+      <p class="lede">{profile.name.split(' ')[0]} {profile.name.split(' ').slice(-1)} turns ideas into moving pictures. Through Topshooter Creatives he directs music videos, commercials and AI productions, and photographs portraits, editorial and fashion, for artists and brands in Nigeria and beyond.</p>
+      <div class="actions">
+        <a class="btn hot" href="#book" data-go="book">Book a shoot</a>
+        <a class="btn" href="#reel" data-go="reel">Watch the reel</a>
+      </div>
+    </div>
+    <div class="scroll-cue">SCROLL TO DOLLY IN</div>
+  </section>
+
+  <!-- SC 02: showreel -->
+  <section class="shot" id="reel" data-shot data-stage-hit data-slate={s.reel.slate} aria-labelledby="reel-title">
+    <div class="title">
+      <h2 id="reel-title">{s.reel.title}</h2>
+      <p class="lede">{s.reel.lede}</p>
+      <p class="hint">Tap the projector to run the leader again</p>
+    </div>
+  </section>
+  <div class="take">
+    <div class="panel">
+      <Film film={showreel} />
+      <p style="margin-top:18px">Every project is handled end to end: concept, shoot, edit and grade, so the finished film matches the treatment the client signed off.</p>
+    </div>
+  </div>
+
+  <!-- SC 03: music videos -->
+  <section class="shot" id="music-videos" data-shot data-stage-hit data-slate={s['music-videos'].slate} aria-labelledby="mv-title">
+    <div class="title">
+      <h2 id="mv-title">{s['music-videos'].title}</h2>
+      <p class="lede">{s['music-videos'].lede}</p>
+      <p class="hint">Tap the speakers to change the gels</p>
+    </div>
+  </section>
+  <div class="take">
+    <div class="panel">
+      <div class="films">{musicVideos.slice(0, 1).map((f) => <Film film={f} />)}</div>
+      {musicVideos.length > 1 && <div class="films two" style="margin-top:14px">{musicVideos.slice(1).map((f) => <Film film={f} />)}</div>}
+      <h3>Visualizers</h3>
+      <p class="rail-note">Vertical cuts for the feed. Tap one to watch full screen.</p>
+      <div class="rail" tabindex="0" role="group" aria-label="Miliki visualizers, scroll sideways">{visualizers.map((f) => <Film film={f} />)}</div>
+      <h3>How a video gets made</h3>
+      <ol class="steps">{musicProcess.map((p) => <li><b>{p.step}</b><span>{p.text}</span></li>)}</ol>
+      <h3>Artists</h3>
+      <ul class="chips">{collaborators.map((c) => <li>{c}</li>)}</ul>
+    </div>
+  </div>
+
+  <!-- SC 04: commercials and AI -->
+  <section class="shot" id="commercials" data-shot data-stage-hit data-slate={s.commercials.slate} aria-labelledby="ai-title">
+    <div class="title">
+      <h2 id="ai-title">{s.commercials.title}</h2>
+      <p class="lede">{s.commercials.lede}</p>
+      <p class="hint">Tap the hologram to change what it shows</p>
+    </div>
+  </section>
+  <div class="take">
+    <div class="panel">
+      <div class="films two">{commercialWork.map((f) => <Film film={f} />)}</div>
+      <h3>Fashion films</h3>
+      <p class="rail-note">Vertical films for Omen. Tap one to watch full screen.</p>
+      <div class="rail" tabindex="0" role="group" aria-label="Fashion films, scroll sideways">{fashionFilms.map((f) => <Film film={f} />)}</div>
+      <h3>What I make for brands</h3>
+      <ul class="services">{commercialServices.map((x) => <li><b>{x.name}</b><span>{x.text}</span></li>)}</ul>
+      <h3>Tools</h3>
+      <ul class="chips">{aiTools.map((t) => <li>{t}</li>)}</ul>
+    </div>
+  </div>
+
+  <!-- SC 05: photography -->
+  <section class="shot" id="photography" data-shot data-stage-hit data-slate={s.photography.slate} aria-labelledby="ph-title">
+    <div class="title">
+      <h2 id="ph-title">{s.photography.title}</h2>
+      <p class="lede">{s.photography.lede}</p>
+      <p class="hint">Tap the camera or the softbox to take a frame</p>
+    </div>
+  </section>
+  <div class="take">
+    <div class="panel">
+      {photos.length > 0 && (
+        <div class="filters" role="group" aria-label="Filter the photos">
+          {['All', ...photoKinds].map((k) => (
+            <button type="button" data-filter={k} aria-pressed={k === 'All' ? 'true' : 'false'}>
+              {k} <small>{k === 'All' ? photos.length : photos.filter((p) => p.kind === k).length}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      <div class="sheet-grid" data-gallery role="list" aria-label="Contact sheet">
+        {photos.length
+          ? photos.map((p, i) => (
+              <figure role="listitem" data-kind={p.kind} hidden={i >= 12}>
+                <button class="cell" type="button" data-photo aria-label={`View photo: ${p.alt}`}>
+                  <img src={p.src.replace('/img/photos/', '/img/photos/t/')} data-full={p.src} alt={p.alt} width="380" height="475" loading="lazy" decoding="async" />
+                </button>
+                <figcaption>{i + 1}A {p.kind.toUpperCase()}</figcaption>
+              </figure>
+            ))
+          : placeholderFrames.map((name, i) => (
+              <figure role="listitem">
+                <div class="cell empty">{name}</div>
+                <figcaption>{i + 1}A</figcaption>
+              </figure>
+            ))}
+      </div>
+      <div class="row">
+        {photos.length > 12 && <button class="btn small" type="button" data-more aria-expanded="false">Show all {photos.length} frames</button>}
+        <button class="btn small hot" type="button" data-strobe>Take a frame</button>
+        <a class="btn small" href={profile.instagram} target="_blank" rel="noopener">More on Instagram</a>
+      </div>
+      {motion.length > 0 && (
+        <>
+          <h3>In motion</h3>
+          <p class="rail-note">Short loops that play as they scroll into view. Tap one to watch it larger.</p>
+          <div class="rail loops" tabindex="0" role="group" aria-label="Photo loops, scroll sideways">
+            {motion.map((m) => (
+              <video class="loop" data-loop data-src={m.video} poster={m.poster} muted loop playsinline preload="none" tabindex="0" role="button" aria-label={`Open loop: ${m.alt}`} style={`aspect-ratio:${m.w}/${m.h}`}></video>
+            ))}
+          </div>
+        </>
+      )}
+      <h3>Coverage</h3>
+      <ul class="coverage">{photoCoverage.map((c) => <li><b>{c.name}</b><span>{c.kind}</span></li>)}</ul>
+      <p style="margin-top:14px">Shot, edited and retouched in-house, with galleries delivered ready for print and social.</p>
+    </div>
+  </div>
+
+  <!-- SC 06: post -->
+  <section class="shot" id="post-production" data-shot data-stage-hit data-slate={s['post-production'].slate} aria-labelledby="post-title">
+    <div class="title">
+      <h2 id="post-title">{s['post-production'].title}</h2>
+      <p class="lede">{s['post-production'].lede}</p>
+      <p class="hint">Tap the grading panel to change the look</p>
+    </div>
+  </section>
+  <div class="take">
+    <div class="panel">
+      <fieldset class="grades">
+        <legend>Grade this page. The whole set changes with it.</legend>
+        {grades.map((g) => (
+          <label>
+            <input type="radio" name="grade" value={g.id} checked={g.id === 'teal'} />
+            <span class={`sw ${g.id}`}></span>
+            {g.name}
+          </label>
+        ))}
+      </fieldset>
+      <h3>Services</h3>
+      <ul class="services">{postServices.map((x) => <li><b>{x.name}</b><span>{x.text}</span></li>)}</ul>
+      <h3>Software</h3>
+      <ul class="chips">{tools.map((t) => <li>{t}</li>)}</ul>
+    </div>
+  </div>
+
+  <!-- SC 07: about -->
+  <section class="shot" id="about" data-shot data-stage-hit data-slate={s.about.slate} aria-labelledby="about-title">
+    <div class="title">
+      <h2 id="about-title">{profile.name}</h2>
+      <p class="lede">Creative director, cinematographer, and {profile.photoRole}. Founder of Topshooter Creatives.</p>
+    </div>
+  </section>
+  <div class="take">
+    <div class="panel">
+      <div class="portrait">{profile.portrait ? <img src={profile.portrait} alt={profile.name} /> : 'AN'}</div>
+      <p><strong>I’ve been behind the camera since 2017</strong>, first as a photographer, shooting portraits, editorial and fashion alongside festivals, campus tours, weddings and corporate events, then directing music videos and commercials under Topshooter Creatives from 2020.</p>
+      <p>I shoot on location wherever the project is, and much of my AI production work is for clients abroad, delivered remotely from brief to final cut.</p>
+      <p>I trained in music, with a diploma in music education from the University of Nigeria and a year at the Music Business Academy for Africa. That shapes how I cut to a track and how I work with artists and their teams. Today AI is part of my toolkit too, for treatments, visual effects and fully generated spots.</p>
+      <h3>Experience</h3>
+      <ul class="timeline">
+        {experience.map((e) => (
+          <li>
+            <span class="when">{e.dates.toUpperCase()}</span>
+            <b>{e.role}</b>
+            <span class="org">{e.org}{e.place ? `, ${e.place}` : ''}</span>
+            <p>{e.text}</p>
+          </li>
+        ))}
+      </ul>
+      <h3>Training</h3>
+      <ul class="timeline">
+        {education.map((e) => (
+          <li><span class="when">{e.dates.toUpperCase()}</span><b>{e.course}</b><span class="org">{e.school}</span></li>
+        ))}
+      </ul>
+    </div>
+  </div>
+
+  <!-- SC 08: booking -->
+  <section class="shot" id="book" data-shot data-stage-hit data-slate={s.book.slate} aria-labelledby="book-title">
+    <div class="title">
+      <h2 id="book-title">{s.book.title}</h2>
+      <p class="lede">{s.book.lede}</p>
+      <p class="hint">Tap the clapperboard</p>
+    </div>
+  </section>
+  <div class="take last">
+    <div class="panel">
+      <form class="callsheet" data-callsheet novalidate>
+        <div class="grid2">
+          <div class="field">
+            <label for="cs-name">Your name</label>
+            <input id="cs-name" name="name" autocomplete="name" required />
+          </div>
+          <div class="field">
+            <label for="cs-type">Production</label>
+            <select id="cs-type" name="type" required>
+              <option value="">Choose one</option>
+              {projectTypes.map((t) => <option>{t}</option>)}
+            </select>
+          </div>
+          <div class="field">
+            <label for="cs-date">Shoot date <small>(if you have one)</small></label>
+            <input id="cs-date" name="date" type="date" />
+          </div>
+          <div class="field">
+            <label for="cs-loc">Location</label>
+            <input id="cs-loc" name="location" placeholder="City and country, or remote" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="cs-budget">Budget <small>(optional)</small></label>
+          <input id="cs-budget" name="budget" inputmode="text" />
+        </div>
+        <div class="field">
+          <label for="cs-notes">The idea</label>
+          <textarea id="cs-notes" name="notes" required placeholder="The track or the brand, the feel you’re after, references, deadlines."></textarea>
+        </div>
+        <p class="form-error" data-form-error role="alert"></p>
+        <div class="row" style="margin:0">
+          <button class="btn hot" type="submit" name="via" value="whatsapp">Send on WhatsApp</button>
+          <button class="btn" type="submit" name="via" value="email">Send by email</button>
+        </div>
+        <p class="form-note">Your message opens in WhatsApp or your email app, ready to send.</p>
+      </form>
+      <h3>Or reach me directly</h3>
+      <ul class="direct">
+        <li><span>Phone and WhatsApp</span><a href={`tel:${profile.phoneHref}`}>{profile.phone}</a></li>
+        <li><span>Email</span><a href={`mailto:${profile.email}`}>{profile.email}</a></li>
+        <li><span>Instagram</span><a href={profile.instagram} target="_blank" rel="noopener">{profile.instagramHandle}</a></li>
+        <li><span>Works with</span><span style="color:var(--slate)">{profile.reach}</span></li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <span>© {year} {profile.brand}</span>
+  <a href="/credits/">3D model credits</a>
+</footer>
+
+<script>
+  import '../scripts/ui';
+</script>

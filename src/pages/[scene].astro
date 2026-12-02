@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import Page from '../components/Page.astro';
+import { profile, scenes } from '../data/site';
+import type { Scene } from '../data/site';
+
+export function getStaticPaths() {
+  return scenes.map((scene) => ({ params: { scene: scene.id }, props: { scene } }));
+}
+const { scene } = Astro.props as { scene: Scene };
+---
+<Base title={`${scene.title}: ${profile.brand}`} description={scene.description} path={`/${scene.id}/`} image={`/og/${scene.id}.jpg`}>
+  <Page start={scene.id} />
+</Base>

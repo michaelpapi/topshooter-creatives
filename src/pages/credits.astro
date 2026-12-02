@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import { modelCredits, profile } from '../data/site';
+---
+<Base title={`Credits: ${profile.brand}`} description="Credits for the 3D models used on the Topshooter Creatives site." path="/credits/">
+  <div class="plain">
+    <p><a class="btn small" href="/">Back to the set</a></p>
+    <h1>Credits</h1>
+    <p>The film set on this site is built with these 3D models, used under their Creative Commons licences. Thank you to the artists.</p>
+    <ul class="credits">
+      {modelCredits.map((m) => (
+        <li>
+          <b><a href={m.source} target="_blank" rel="noopener">{m.name}</a></b> by <a href={m.authorUrl} target="_blank" rel="noopener">{m.author}</a>, licensed under <a href={m.licenceUrl} target="_blank" rel="noopener">{m.licence}</a>. Resized and compressed for the web.
+        </li>
+      ))}
+    </ul>
+    <p>Fonts: Big Shoulders Display, Instrument Sans and Martian Mono, under the SIL Open Font License.</p>
+  </div>
+  <script is:inline>document.documentElement.classList.remove('intro');</script>
+</Base>

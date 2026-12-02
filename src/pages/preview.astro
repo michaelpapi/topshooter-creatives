@@ -1,0 +1,11 @@
+---
+// The same page with model files mapped to uploaded URLs, for the hosted preview.
+import Base from '../layouts/Base.astro';
+import Page from '../components/Page.astro';
+import { profile } from '../data/site';
+const files = import.meta.glob('../data/preview-models.json', { eager: true, import: 'default' });
+const modelUrls = (Object.values(files)[0] ?? {}) as Record<string, string>;
+---
+<Base title={`${profile.brand}: music videos, commercials, AI productions and photography`} description="Aduluso Nwaobasi directs, shoots and edits music videos, commercials and AI productions, and photographs portraits, editorial and fashion, for artists and brands worldwide.">
+  <Page modelUrls={modelUrls} />
+</Base>
