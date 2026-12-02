@@ -3,6 +3,8 @@ import '@fontsource-variable/big-shoulders-display/wght';
 import '@fontsource-variable/instrument-sans/wght';
 import '@fontsource-variable/martian-mono/wght';
 import '../styles/global.css';
+import displayFont from '@fontsource-variable/big-shoulders-display/files/big-shoulders-display-latin-wght-normal.woff2?url';
+import monoFont from '@fontsource-variable/martian-mono/files/martian-mono-latin-wght-normal.woff2?url';
 import { SITE_URL, profile } from '../data/site';
 
 interface Props {
@@ -36,6 +38,8 @@ const ld = {
     <link rel="canonical" href={url} />
     <meta name="theme-color" content="#0E1417" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" as="font" type="font/woff2" href={displayFont} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={monoFont} crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={profile.brand} />
     <meta property="og:title" content={title} />

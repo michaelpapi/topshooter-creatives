@@ -17,6 +17,34 @@ const year = new Date().getFullYear();
 <canvas id="stage" aria-hidden="true"></canvas>
 <div class="flash" aria-hidden="true"></div>
 <div class="load-cue" aria-hidden="true"><span>Setting up the set</span><i></i></div>
+<div class="slate" aria-hidden="true">
+  <div class="slate-arm"></div>
+  <div class="slate-bar"></div>
+  <div class="slate-face">
+    <p class="s-prod"><b>PROD.</b><span>TOPSHOOTER CREATIVES</span></p>
+    <p class="s-roll"><b>ROLL</b><span>A1</span></p>
+    <p class="s-scene"><b>SCENE</b><span>1</span></p>
+    <p class="s-take"><b>TAKE</b><span>1</span></p>
+    <p class="s-dir"><b>DIRECTOR</b><span>A. C. NWAOBASI</span></p>
+    <p class="s-date"><b>DATE</b><span id="slate-date"></span></p>
+  </div>
+</div>
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var d = document.getElementById('slate-date');
+    if (d) d.textContent = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+    // show the slate's lettering only once the fonts are in, so it never swaps mid-entrance
+    var show = function () { root.classList.add('slate-fonts'); };
+    var t = setTimeout(show, 1200);
+    if (document.fonts && document.fonts.load) {
+      Promise.all([
+        document.fonts.load('800 1em "Big Shoulders Display Variable"', 'TOPSHOOTER A1 0123'),
+        document.fonts.load('600 1em "Martian Mono Variable"', 'PROD ROLL SCENE TAKE DIRECTOR DATE')
+      ]).then(function () { clearTimeout(t); show(); }, show);
+    }
+  })();
+</script>
 {modelUrls && <script type="application/json" id="model-urls" set:html={JSON.stringify(modelUrls)} />}
 <script type="application/json" id="print-urls" set:html={JSON.stringify(photos.filter((p) => p.print).map((p) => p.src.replace('/img/photos/', '/img/prints/')))} />
 <dialog class="viewer" id="viewer" aria-label="Viewer">

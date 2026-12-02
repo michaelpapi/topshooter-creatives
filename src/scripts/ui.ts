@@ -374,6 +374,7 @@ function introDone() {
 window.addEventListener('ts:intro-done', introDone);
 window.addEventListener('ts:clap', doFlash);
 window.addEventListener('ts:clap', () => html.classList.add('clapped'));
+window.addEventListener('ts:slate-out', () => html.classList.add('slate-out'));
 
 function hashShot() {
   const h = location.hash.slice(1);

@@ -334,7 +334,7 @@ interface Stage {
   /** 0..1: how far the intro has switched the lights on */
   lightsOn: number;
   /** t: the intro's own clock in ms. It only moves while armed, and never by more than a few frames at once. */
-  intro: { start: number; t: number; done: boolean; started?: boolean; armed?: boolean; clapper?: THREE.Group; flap?: THREE.Object3D; fill?: THREE.PointLight };
+  intro: { start: number; t: number; done: boolean; started?: boolean; armed?: boolean; clapped?: boolean; out?: boolean };
   /** every real light with the set it belongs to, plus unlit stand-ins that keep the light count constant */
   pool: { light: THREE.Light; set: number }[];
   padSpots: THREE.SpotLight[];
@@ -1353,65 +1353,9 @@ function hingeFlap(o: THREE.Group): THREE.Object3D | null {
 /* ------------------------------------------------------------------ */
 /* the intro: the slate claps, then the lights come up one by one       */
 
-function buildIntroSlate(s: Stage, clapper: THREE.Group) {
-  // writes our own slate over the board, then holds it in front of the lens
-  const { c, ctx, tex } = canvasTex(1024, 560);
-  const today = new Date();
-  ctx.fillStyle = '#0d0f10';
-  ctx.fillRect(0, 0, c.width, c.height);
-  ctx.strokeStyle = 'rgba(240,236,228,.85)';
-  ctx.lineWidth = 5;
-  const line = (x1: number, y1: number, x2: number, y2: number) => {
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-  };
-  line(0, 170, c.width, 170);
-  line(0, 330, c.width, 330);
-  line(340, 170, 340, 330);
-  line(680, 170, 680, 330);
-  line(0, 450, c.width, 450);
-  ctx.fillStyle = 'rgba(240,236,228,.75)';
-  ctx.font = '600 30px "Martian Mono Variable", monospace';
-  ctx.fillText('PROD.', 24, 44);
-  ctx.fillText('ROLL', 24, 206);
-  ctx.fillText('SCENE', 364, 206);
-  ctx.fillText('TAKE', 704, 206);
-  ctx.fillText('DIRECTOR', 24, 372);
-  ctx.fillText('DATE', 24, 490);
-  ctx.fillStyle = '#f6f1e6';
-  ctx.font = '800 96px "Big Shoulders Display Variable", Impact, sans-serif';
-  ctx.fillText('TOPSHOOTER CREATIVES', 24, 140);
-  ctx.font = '800 100px "Big Shoulders Display Variable", Impact, sans-serif';
-  ctx.fillText('A1', 120, 310);
-  ctx.fillText('1', 490, 310);
-  ctx.fillText('1', 830, 310);
-  ctx.font = '700 54px "Big Shoulders Display Variable", Impact, sans-serif';
-  ctx.fillText('A. C. NWAOBASI', 230, 428);
-  ctx.fillText(today.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase(), 150, 532);
-  tex.needsUpdate = true;
-
-  // find the board (not the flap) and cover its face
-  let body: THREE.Mesh | null = null;
-  clapper.traverse((m) => {
-    if ((m as THREE.Mesh).isMesh && !/flap/i.test(m.name) && !body) body = m as THREE.Mesh;
-  });
-  clapper.updateMatrixWorld(true);
-  if (body) {
-    const bb = new THREE.Box3().setFromObject(body);
-    const sz = bb.getSize(new THREE.Vector3());
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(sz.x * 0.95, sz.y * 0.8), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-    const inner = clapper.children[0];
-    const ctr = new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.min.y + sz.y * 0.43, bb.max.z + 0.002);
-    face.position.copy(inner.worldToLocal(ctr));
-    inner.add(face);
-  }
-}
-
 function lightsOnAt(t: number, order: number) {
   // each light comes on at its own moment, with a quick flicker
-  const start = 1350 + order * 170;
+  const start = 700 + order * 170;
   const k = clamp((t - start) / 380, 0, 1);
   if (k <= 0) return 0;
   if (k >= 1) return 1;
@@ -1533,12 +1477,6 @@ export async function startSet(canvas: HTMLCanvasElement, opts: { skipIntro: boo
     scene.add(d);
     s.padPoints.push(d);
   }
-  // a small light on the lens: lights the slate, then stays at zero so the
-  // light count never changes when the intro ends
-  const lensFill = new THREE.PointLight('#fff4e6', 0, 4, 1.5);
-  lensFill.position.set(0.3, 0.4, -0.3);
-  camera.add(lensFill);
-  scene.add(camera);
   applyLightWindow(s, 0);
 
   // the photos for the backdrop (placeholders until real ones are added).
@@ -1562,9 +1500,9 @@ export async function startSet(canvas: HTMLCanvasElement, opts: { skipIntro: boo
     if (t.image) renderer.initTexture(t);
     setTimeout(warmNext, 220);
   };
-  window.addEventListener('ts:models-ready', () => setTimeout(warmNext, 1800), { once: true });
+  // after the intro, so it never competes with the entrance
+  window.addEventListener(opts.skipIntro || reduceMotion() ? 'ts:models-ready' : 'ts:intro-done', () => setTimeout(warmNext, 1500), { once: true });
 
-  // intro slate: a separate clapperboard held up to the lens
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const urlFor = (f: string) => urls[f] ?? `/models/${f}.glb`;
@@ -1576,22 +1514,7 @@ export async function startSet(canvas: HTMLCanvasElement, opts: { skipIntro: boo
 
   const skipIntro = opts.skipIntro || reduceMotion();
   if (!skipIntro) {
-    try {
-      const sc = await load('clapperboard');
-      const slate = fit({ file: 'clapperboard', set: 0, at: [0, 1, 0], size: 0.56, fit: 'w' }, sc, lowPower);
-      slate.position.set(0, 0, 0);
-      const pivot = hingeFlap(slate);
-      buildIntroSlate(s, slate);
-      camera.add(slate);
-      slate.position.set(-0.02, -0.2, -1.25);
-      slate.rotation.set(0.05, 0, -0.04);
-      lensFill.intensity = 3.5;
-      s.intro.clapper = slate;
-      s.intro.flap = pivot ?? undefined;
-      s.intro.fill = lensFill;
-    } catch {
-      /* no slate, just bring the lights up */
-    }
+    // the slate is plain page markup, drawn from the first paint; the set waits behind it
     s.intro.start = performance.now();
   } else {
     s.intro.done = true;
@@ -1734,7 +1657,7 @@ export async function startSet(canvas: HTMLCanvasElement, opts: { skipIntro: boo
       }
     }
 
-    runIntro(s, rawMs, camera);
+    runIntro(s, rawMs);
 
     // where the dolly should be
     const p = progressAt(window.scrollY);
@@ -1769,7 +1692,7 @@ export async function startSet(canvas: HTMLCanvasElement, opts: { skipIntro: boo
     const near = (set: number) => Math.abs(SET_X[set] - s.cam.x) < 16;
     // until the lights come up, only the slate is on screen: props that finish
     // loading early would otherwise show up lit by the lens light alone
-    const lit = s.intro.done || s.intro.t > 1250;
+    const lit = s.intro.done || s.intro.t > 650;
     s.sets.forEach((g, idx) => (g.visible = lit && near(idx)));
     applyLightWindow(s, s.cam.x);
 
@@ -1830,45 +1753,31 @@ function camFor(a: Key, b: Key, f: number) {
   };
 }
 
-function runIntro(s: Stage, dtMs: number, camera: THREE.PerspectiveCamera) {
+function runIntro(s: Stage, dtMs: number) {
   if (s.intro.done) return;
-  // a hitch can never fast-forward the intro: at most a few frames pass at once
+  // the clock only runs once the set is ready, and a hitch can never fast-forward
+  // it: at most a few frames pass at once
   if (s.intro.armed) s.intro.t += Math.min(dtMs, 48) * INTRO_SPEED;
   const t = s.intro.t;
-  const { clapper, flap, fill } = s.intro;
-  if (flap) {
-    // lift a touch, hold, then snap shut
-    let ang: number;
-    if (t < 350) ang = easeOut(t / 350) * 0.12;
-    else if (t < 720) ang = 0.12;
-    else ang = 0.12 - easeOut(clamp((t - 720) / 110, 0, 1)) * (0.12 + flapOpenAngle(flap));
-    flap.rotation.z = ang;
-    if (t >= 830 && !flap.userData.clapped) {
-      flap.userData.clapped = true;
-      window.dispatchEvent(new CustomEvent('ts:clap'));
-    }
+  const fire = (name: string) => window.dispatchEvent(new CustomEvent(name));
+  // the slate is page markup: clap, then it drops away while the lights come up
+  if (t >= 300 && !s.intro.clapped) {
+    s.intro.clapped = true;
+    fire('ts:clap');
   }
-  if (clapper) {
-    // on a tall, narrow phone the slate would be wider than the screen: shrink it to fit
-    const halfW = Math.tan((camera.fov * Math.PI) / 360) * 1.25 * camera.aspect;
-    clapper.scale.setScalar(clamp((halfW * 0.86) / 0.3, 0.3, 1));
-    const k = clamp((t - 1050) / 420, 0, 1);
-    clapper.position.y = -0.2 - easeInOut(k) * 1.3;
-    clapper.rotation.z = -0.04 - k * 0.35;
-    if (k >= 1) clapper.visible = false;
+  if (t >= 520 && !s.intro.out) {
+    s.intro.out = true;
+    fire('ts:slate-out');
   }
-  if (fill) fill.intensity = 3.5 * (1 - clamp((t - 1100) / 400, 0, 1));
-  const lastOn = 1350 + 7 * 170 + 400;
-  s.lightsOn = clamp((t - 1300) / 900, 0, 1);
-  if (t > 1900 && !s.intro.started) {
+  const lastOn = 700 + 7 * 170 + 400;
+  s.lightsOn = clamp((t - 700) / 900, 0, 1);
+  if (t > 1250 && !s.intro.started) {
     s.intro.started = true;
-    window.dispatchEvent(new CustomEvent('ts:intro-done'));
+    fire('ts:intro-done');
   }
   if (t > lastOn) {
     s.intro.done = true;
     s.lightsOn = 1;
-    clapper?.removeFromParent();
-    if (fill) fill.intensity = 0;
   }
 }
 

@@ -55,6 +55,34 @@ html.intro:not(.clapped) .load-cue { display: flex; }
 .load-cue i { position: relative; display: block; width: 120px; height: 2px; overflow: hidden; border-radius: 2px; background: rgba(233, 228, 218, 0.12); }
 .load-cue i::after { content: ''; position: absolute; inset: 0; width: 38%; border-radius: 2px; background: var(--tungsten); animation: cue-run 1.15s ease-in-out infinite; }
 @keyframes cue-run { from { translate: -100% 0; } to { translate: 270% 0; } }
+/* the opening slate: plain markup, drawn from the first paint, animated with
+   transforms only, so a busy main thread cannot make it stutter */
+.slate { display: none; position: fixed; left: 50%; top: 45%; z-index: 4; width: min(84vw, 640px, 88svh); container-type: inline-size; pointer-events: none; transform: translate(-50%, -50%) rotate(-1.6deg); transform-origin: 50% 100%; animation: slate-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+html.intro .slate { display: block; }
+@keyframes slate-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 14px)) rotate(-1.6deg); } to { opacity: 1; transform: translate(-50%, -50%) rotate(-1.6deg); } }
+.slate-arm, .slate-bar { height: 6.6cqw; background: repeating-linear-gradient(115deg, #f1ece0 0 3.4cqw, #0d0f10 3.4cqw 6.8cqw); border: 0.25cqw solid #0d0f10; }
+.slate-bar { background: repeating-linear-gradient(65deg, #f1ece0 0 3.4cqw, #0d0f10 3.4cqw 6.8cqw); margin-top: 0.8cqw; }
+.slate-arm { transform-origin: 0 100%; transform: rotate(-17deg); will-change: transform; transition: transform 90ms cubic-bezier(0.55, 0, 1, 0.6); position: relative; z-index: 1; margin-bottom: -0.2cqw; }
+html.clapped .slate-arm { transform: rotate(0deg); }
+html.clapped .slate { animation: slate-jolt 0.16s ease-out; }
+@keyframes slate-jolt { 0% { transform: translate(-50%, -50%) rotate(-1.6deg); } 35% { transform: translate(-50%, calc(-50% + 8px)) rotate(-1.6deg); } 100% { transform: translate(-50%, -50%) rotate(-1.6deg); } }
+.slate-face { display: grid; grid-template-columns: 340fr 340fr 344fr; grid-template-rows: 170fr 160fr 120fr 110fr; aspect-ratio: 1024 / 560; background: #0d0f10; border: 0.25cqw solid rgba(240, 236, 228, 0.2); border-top: 0; border-radius: 0 0 1.2cqw 1.2cqw; overflow: hidden; }
+.slate-face p { position: relative; margin: 0; padding: 2.3cqw 0 0 2.3cqw; border: 0 solid rgba(240, 236, 228, 0.85); border-width: 0 0 0.5cqw 0; visibility: hidden; }
+html.slate-fonts .slate-face p { visibility: visible; }
+.slate-face b { display: block; font: 600 2.9cqw/1 var(--mono); color: rgba(240, 236, 228, 0.75); letter-spacing: 0; }
+.slate-face span { display: block; font-family: var(--display); font-weight: 800; color: #f6f1e6; white-space: nowrap; line-height: 1; }
+.s-prod { grid-column: 1 / 4; }
+.s-prod span { font-size: 9.4cqw; margin-top: 1.1cqw; }
+.s-roll, .s-scene { border-right-width: 0.5cqw !important; }
+.s-roll span, .s-scene span, .s-take span { font-size: 9.8cqw; margin-top: 1.2cqw; padding-left: 4cqw; }
+.s-dir { grid-column: 1 / 4; }
+.s-dir span { font-size: 5.3cqw; margin-top: 0.4cqw; padding-left: 20cqw; position: absolute; left: 2.3cqw; top: 3.2cqw; }
+.s-date { grid-column: 1 / 4; border-bottom-width: 0 !important; }
+.s-date span { font-size: 5.3cqw; position: absolute; left: 2.3cqw; top: 3.2cqw; padding-left: 12cqw; }
+/* the slate drops away, the lights come up behind it */
+.slate { transition: transform 0.44s cubic-bezier(0.55, 0, 0.8, 0.4), opacity 0.3s ease-in 0.14s; }
+html.slate-out .slate { transform: translate(-50%, calc(-50% + 46svh)) rotate(-9deg); opacity: 0; animation: none; }
+
 .no-webgl #stage { background: radial-gradient(ellipse at 40% 45%, #263238 0%, var(--ink) 65%); }
 .over-prop, .over-prop [data-stage-hit] { cursor: pointer; }
 
