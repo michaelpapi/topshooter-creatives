@@ -1734,7 +1734,7 @@ export async function startSet(canvas: HTMLCanvasElement, opts: { skipIntro: boo
       }
     }
 
-    runIntro(s, rawMs);
+    runIntro(s, rawMs, camera);
 
     // where the dolly should be
     const p = progressAt(window.scrollY);
@@ -1804,17 +1804,33 @@ function camFor(a: Key, b: Key, f: number) {
   const tyOf = (k: Key) => k.ty + (stacked ? k.pty ?? -0.55 : 0);
   const x = lerp(SET_X[a.set] + sideOf(a), SET_X[b.set] + sideOf(b), ease);
   const crane = Math.sin(Math.PI * f) * (a.set !== b.set ? 0.45 : 0);
+  const fov = lerp(a.fov, b.fov, ease) + (stacked ? 4 : 0);
+  let z = lerp(a.z, b.z, ease) + pullOf();
+  let scale = 1;
+  if (stacked) {
+    // a tall, narrow screen only sees a slice of the set: back off until the
+    // lights and speakers at the edges of the set fit the width
+    const half = (k: Key) => 3.25 + Math.abs(sideOf(k)) * 0.6;
+    const need = lerp(half(a), half(b), ease) / (Math.tan((fov * Math.PI) / 360) * aspect);
+    if (need > z) {
+      scale = need / z;
+      z = need;
+    }
+  }
   return {
     x,
-    y: lerp(a.y, b.y, ease) + crane + (stacked ? 0.45 : 0),
-    z: lerp(a.z, b.z, ease) + pullOf(),
+    // the set sits in the upper part of the screen above the text; keep it there when we back off
+    y: lerp(a.y, b.y, ease) + crane + (stacked ? 0.45 * scale : 0),
+    z,
     tx: x,
-    ty: lerp(tyOf(a), tyOf(b), ease),
-    fov: lerp(a.fov, b.fov, ease) + (stacked ? 4 : 0),
+    ty: stacked
+      ? lerp(a.ty, b.ty, ease) + lerp(a.pty ?? -0.55, b.pty ?? -0.55, ease) * scale - (scale > 1 ? 0.07 * 2 * z * Math.tan((fov * Math.PI) / 360) : 0)
+      : lerp(tyOf(a), tyOf(b), ease),
+    fov,
   };
 }
 
-function runIntro(s: Stage, dtMs: number) {
+function runIntro(s: Stage, dtMs: number, camera: THREE.PerspectiveCamera) {
   if (s.intro.done) return;
   // a hitch can never fast-forward the intro: at most a few frames pass at once
   if (s.intro.armed) s.intro.t += Math.min(dtMs, 48) * INTRO_SPEED;
@@ -1833,6 +1849,9 @@ function runIntro(s: Stage, dtMs: number) {
     }
   }
   if (clapper) {
+    // on a tall, narrow phone the slate would be wider than the screen: shrink it to fit
+    const halfW = Math.tan((camera.fov * Math.PI) / 360) * 1.25 * camera.aspect;
+    clapper.scale.setScalar(clamp((halfW * 0.86) / 0.3, 0.3, 1));
     const k = clamp((t - 1050) / 420, 0, 1);
     clapper.position.y = -0.2 - easeInOut(k) * 1.3;
     clapper.rotation.z = -0.04 - k * 0.35;
