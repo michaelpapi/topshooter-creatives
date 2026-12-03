@@ -1,0 +1,6 @@
+Delete these old files from your project (public folder) after copying the new ones in:
+public/img/photos/event-*.webp, public/img/photos/t/event-*.webp, public/img/prints/event-01.webp
+public/img/photos/portrait-16..37.webp and public/img/photos/t/portrait-16..37.webp
+public/img/prints/portrait-01,02,03,04,06,07,08,10.webp
+public/video/motion-1..8.mp4 and public/img/posters/motion-1..8.webp
+public/video/ai-4.mp4 and public/img/posters/ai-4.webp

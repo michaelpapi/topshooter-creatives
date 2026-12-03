@@ -1,7 +1,7 @@
 ---
 import Film from './Film.astro';
 import {
-  profile, scenes, showreel, musicVideos, visualizers, musicProcess, commercialWork, fashionFilms, commercialServices, aiTools,
+  profile, scenes, promptServices, promptSteps, builtSites, arProjects, arArtists, arServices, musicVideos, musicProcess, commercialWork, fashionFilms, commercialServices, aiTools,
   photos, photoKinds, motion, photoCoverage, postServices, grades, tools, experience, collaborators, education, projectTypes,
 } from '../data/site';
 import type { SceneId } from '../data/site';
@@ -13,7 +13,7 @@ const startShot = start === 'top' ? 0 : scenes.findIndex((x) => x.id === start) 
 const placeholderFrames = ['Soundcity Fest', 'Trace campus tour', 'Wedding', 'Portrait', 'Corporate event', 'Commercial'];
 const year = new Date().getFullYear();
 ---
-<a class="skip" href="#reel">Skip to the work</a>
+<a class="skip" href="#music-videos">Skip to the work</a>
 <canvas id="stage" aria-hidden="true"></canvas>
 <div class="flash" aria-hidden="true"></div>
 <div class="load-cue" aria-hidden="true"><span>Setting up the set</span><i></i></div>
@@ -49,9 +49,9 @@ const year = new Date().getFullYear();
 <script type="application/json" id="print-urls" set:html={JSON.stringify(photos.filter((p) => p.print).map((p) => p.src.replace('/img/photos/', '/img/prints/')))} />
 <dialog class="viewer" id="viewer" aria-label="Viewer">
   <button class="viewer-close" type="button" data-viewer-close aria-label="Close">✕</button>
-  <button class="viewer-nav prev" type="button" data-viewer-prev aria-label="Previous photo"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+  <button class="viewer-nav prev" type="button" data-viewer-prev aria-label="Previous"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
   <div class="viewer-stage" data-viewer-stage></div>
-  <button class="viewer-nav next" type="button" data-viewer-next aria-label="Next photo"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+  <button class="viewer-nav next" type="button" data-viewer-next aria-label="Next"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
   <p class="viewer-cap" data-viewer-cap aria-live="polite"></p>
 </dialog>
 
@@ -103,24 +103,29 @@ const year = new Date().getFullYear();
       <p class="lede">{profile.name.split(' ')[0]} {profile.name.split(' ').slice(-1)} turns ideas into moving pictures. Through Topshooter Creatives he directs music videos, commercials and AI productions, and photographs portraits, editorial and fashion, for artists and brands in Nigeria and beyond.</p>
       <div class="actions">
         <a class="btn hot" href="#book" data-go="book">Book a shoot</a>
-        <a class="btn" href="#reel" data-go="reel">Watch the reel</a>
+        <a class="btn" href="#music-videos" data-go="music-videos">Watch the work</a>
       </div>
     </div>
     <div class="scroll-cue">SCROLL TO DOLLY IN</div>
   </section>
 
-  <!-- SC 02: showreel -->
-  <section class="shot" id="reel" data-shot data-stage-hit data-slate={s.reel.slate} aria-labelledby="reel-title">
+  <!-- SC 02: AI prompt engineer -->
+  <section class="shot" id="ai-prompt" data-shot data-stage-hit data-slate={s['ai-prompt'].slate} aria-labelledby="prompt-title">
     <div class="title">
-      <p class="hint">Tap the projector to run the leader again</p>
-      <h2 id="reel-title">{s.reel.title}</h2>
-      <p class="lede">{s.reel.lede}</p>
+      <p class="hint">Tap the monitor to change the workflow</p>
+      <h2 id="prompt-title">{s['ai-prompt'].title}</h2>
+      <p class="lede">{s['ai-prompt'].lede}</p>
     </div>
   </section>
   <div class="take">
     <div class="panel">
-      <Film film={showreel} />
-      <p style="margin-top:18px">Every project is handled end to end: concept, shoot, edit and grade, so the finished film matches the treatment the client signed off.</p>
+      <p>I design the prompts and the agent workflows behind AI-assisted film, advertising and web work. One agent writes, another makes, another checks, and I approve each step, so the result is finished work and not a lucky output.</p>
+      <h3>How a workflow runs</h3>
+      <ol class="steps">{promptSteps.map((p) => <li><b>{p.step}</b><span>{p.text}</span></li>)}</ol>
+      <h3>What I do</h3>
+      <ul class="services">{promptServices.map((x) => <li><b>{x.name}</b><span>{x.text}</span></li>)}</ul>
+      <h3>Sites I’ve built</h3>
+      <ul class="sites">{builtSites.map((x) => <li><a href={x.url} target="_blank" rel="noopener"><b>{x.name}</b><span>{x.text}</span><em>{x.url.replace('https://', '').replace(/\/$/, '')}</em></a></li>)}</ul>
     </div>
   </div>
 
@@ -134,11 +139,8 @@ const year = new Date().getFullYear();
   </section>
   <div class="take">
     <div class="panel">
-      <div class="films">{musicVideos.slice(0, 1).map((f) => <Film film={f} />)}</div>
-      {musicVideos.length > 1 && <div class="films two" style="margin-top:14px">{musicVideos.slice(1).map((f) => <Film film={f} />)}</div>}
-      <h3>Visualizers</h3>
-      <p class="rail-note">Vertical cuts for the feed. Tap one to watch full screen.</p>
-      <div class="rail" tabindex="0" role="group" aria-label="Miliki visualizers, scroll sideways">{visualizers.map((f) => <Film film={f} />)}</div>
+      <p class="rail-note" style="margin-top:0">Swipe through the cuts. Tap one to watch it full screen, then swipe or use the arrows for the next.</p>
+      <div class="rail" data-playlist tabindex="0" role="group" aria-label="Music videos and visualizers, scroll sideways">{musicVideos.map((f) => <Film film={f} />)}</div>
       <h3>How a video gets made</h3>
       <ol class="steps">{musicProcess.map((p) => <li><b>{p.step}</b><span>{p.text}</span></li>)}</ol>
       <h3>Artists</h3>
@@ -193,7 +195,7 @@ const year = new Date().getFullYear();
                 <button class="cell" type="button" data-photo aria-label={`View photo: ${p.alt}`}>
                   <img src={p.src.replace('/img/photos/', '/img/photos/t/')} data-full={p.src} alt={p.alt} width="380" height="475" loading="lazy" decoding="async" />
                 </button>
-                <figcaption>{i + 1}A {p.kind.toUpperCase()}</figcaption>
+                <figcaption>{photos.slice(0, i + 1).filter((q) => q.kind === p.kind).length}A {p.kind.toUpperCase()}</figcaption>
               </figure>
             ))
           : placeholderFrames.map((name, i) => (
@@ -210,9 +212,9 @@ const year = new Date().getFullYear();
       </div>
       {motion.length > 0 && (
         <>
-          <h3>In motion</h3>
+          <h3>Cinemagraphs</h3>
           <p class="rail-note">Short loops that play as they scroll into view. Tap one to watch it larger.</p>
-          <div class="rail loops" tabindex="0" role="group" aria-label="Photo loops, scroll sideways">
+          <div class="rail loops" tabindex="0" role="group" aria-label="Cinemagraphs, scroll sideways">
             {motion.map((m) => (
               <video class="loop" data-loop data-src={m.video} poster={m.poster} muted loop playsinline preload="none" tabindex="0" role="button" aria-label={`Open loop: ${m.alt}`} style={`aspect-ratio:${m.w}/${m.h}`}></video>
             ))}
@@ -252,7 +254,27 @@ const year = new Date().getFullYear();
     </div>
   </div>
 
-  <!-- SC 07: about -->
+  <!-- SC 07: A&R, talent manager and exec -->
+  <section class="shot" id="ar" data-shot data-stage-hit data-slate={s.ar.slate} aria-labelledby="ar-title">
+    <div class="title">
+      <p class="hint">Tap the mixing desk to make Foreplay shine</p>
+      <h2 id="ar-title">{s.ar.title}</h2>
+      <p class="lede">{s.ar.lede}</p>
+    </div>
+  </section>
+  <div class="take">
+    <div class="panel">
+      <p>Alongside directing, I work on the music itself: finding artists, shaping projects and managing the business around them. The videos and visualizers above are the same artists seen from the other side of the desk.</p>
+      <h3>Projects</h3>
+      <ul class="services">{arProjects.map((x) => <li><b>{x.name}</b><span>{x.role}</span></li>)}</ul>
+      <h3>Artists</h3>
+      <ul class="chips">{arArtists.map((c) => <li>{c}</li>)}</ul>
+      <h3>What this covers</h3>
+      <ul class="services">{arServices.map((x) => <li><b>{x.name}</b><span>{x.text}</span></li>)}</ul>
+    </div>
+  </div>
+
+  <!-- SC 08: about -->
   <section class="shot" id="about" data-shot data-stage-hit data-slate={s.about.slate} aria-labelledby="about-title">
     <div class="title">
       <h2 id="about-title">{profile.name}</h2>
@@ -285,7 +307,7 @@ const year = new Date().getFullYear();
     </div>
   </div>
 
-  <!-- SC 08: booking -->
+  <!-- SC 09: booking -->
   <section class="shot" id="book" data-shot data-stage-hit data-slate={s.book.slate} aria-labelledby="book-title">
     <div class="title">
       <p class="hint">Tap the clapperboard</p>

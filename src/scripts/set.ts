@@ -29,7 +29,7 @@ const easeInOut = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 
 /* ------------------------------------------------------------------ */
 /* set-ups and camera keys                                              */
 
-const SET_X = [0, 10, 20, 30, 40, 50, 60];
+const SET_X = [0, 10, 20, 30, 40, 50, 60, 70];
 /** the single-column layout; keep in step with global.css */
 const STACKED = '(max-width: 900px), (max-aspect-ratio: 13/10)';
 /** for checking the intro frame by frame: ?intro=0.1 plays it at a tenth of the speed */
@@ -38,13 +38,14 @@ const INTRO_SPEED = Number(new URLSearchParams(location.search).get('intro')) ||
 interface Key { set: number; dx: number; pdx?: number; pty?: number; y: number; z: number; ty: number; fov: number; side: 'left' | 'right' | 'centre' }
 const KEYS: Key[] = [
   { set: 0, dx: -1.6, pdx: 1.3, pty: -0.35, y: 1.65, z: 7.6, ty: 1.55, fov: 38, side: 'right' }, // hero: subject right of the title
-  { set: 1, dx: 2.2, y: 1.7, z: 7.4, ty: 1.55, fov: 38, side: 'left' }, // reel
+  { set: 1, dx: 2.2, y: 1.7, z: 7.4, ty: 1.6, fov: 38, side: 'left' }, // AI prompt engineer
   { set: 2, dx: 2.3, y: 1.6, z: 7.2, ty: 1.35, fov: 38, side: 'left' }, // music
   { set: 3, dx: 2.2, y: 1.7, z: 7.0, ty: 1.45, fov: 38, side: 'left' }, // commercials & AI
   { set: 4, dx: 2.4, y: 1.65, z: 7.4, ty: 1.4, fov: 38, side: 'left' }, // photography
   { set: 5, dx: 2.0, y: 1.75, z: 6.8, ty: 1.3, fov: 38, side: 'left' }, // post
-  { set: 6, dx: 2.3, y: 1.6, z: 7.2, ty: 1.25, fov: 38, side: 'left' }, // about
-  { set: 6, dx: 1.9, pdx: 0.6, pty: -0.35, y: 1.35, z: 5.0, ty: 0.85, fov: 36, side: 'left' }, // book: close on the clapperboard
+  { set: 6, dx: 2.3, y: 1.65, z: 7.2, ty: 1.45, fov: 38, side: 'left' }, // A&R
+  { set: 7, dx: 2.3, y: 1.6, z: 7.2, ty: 1.25, fov: 38, side: 'left' }, // about
+  { set: 7, dx: 1.9, pdx: 0.6, pty: -0.35, y: 1.35, z: 5.0, ty: 0.85, fov: 36, side: 'left' }, // book: close on the clapperboard
 ];
 
 /* ------------------------------------------------------------------ */
@@ -350,7 +351,8 @@ interface Stage {
   strobe: { at: number; light?: THREE.PointLight; print?: THREE.Mesh; prints: THREE.Texture[]; idx: number; soft?: THREE.MeshBasicMaterial };
   holo?: { next: () => void };
   gels?: { next: () => void };
-  leader?: { restart: () => void };
+  prompt?: { next: () => void };
+  shine?: { pulse: () => void };
   clap: { at: number; flaps: { pivot: THREE.Object3D; at: number }[] };
 }
 
@@ -526,132 +528,218 @@ async function buildHero(s: Stage, slots: Slot[]) {
   );
 }
 
-/* ---- set 1: showreel ---- */
-function buildReel(s: Stage, slots: Slot[]) {
+/* ---- set 1: AI prompt engineer ---- */
+const FLOWS = [
+  { name: 'MUSIC VIDEO', nodes: ['BRIEF', 'TREATMENT', 'STORYBOARD', 'GENERATE', 'EDIT'] },
+  { name: 'AD CAMPAIGN', nodes: ['BRIEF', 'SCRIPT', 'SHOT LIST', 'GENERATE', 'REVIEW'] },
+  { name: 'AI CHARACTER', nodes: ['REFERENCES', 'CHARACTER', 'SCENES', 'ANIMATE', 'GRADE'] },
+];
+const PROMPTS = [
+  ['> role: creative director', '> task: turn the brief into a', '  treatment and a shot list', '> rule: keep the look the same', '> output: json', '> run'],
+  ['> role: copywriter agent', '> task: three scripts, 30 seconds', '  each, one idea per script', '> rule: no claims we cannot back', '> output: markdown', '> run'],
+  ['> role: continuity checker', '> task: compare each shot with', '  the character sheet', '> rule: flag any drift', '> output: pass or retry', '> run'],
+];
+
+/** A curved screen that hugs a monitor model's black panel (worked out in the model's own frame). */
+function fitMonitorScreen(o: THREE.Object3D, m: THREE.Material) {
+  o.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(o.matrixWorld).invert();
+  const b = new THREE.Box3();
+  const tmp = new THREE.Box3();
+  o.traverseVisible((n) => {
+    const me = n as THREE.Mesh;
+    if (!me.isMesh) return;
+    if (!me.geometry.boundingBox) me.geometry.computeBoundingBox();
+    tmp.copy(me.geometry.boundingBox!).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, me.matrixWorld));
+    b.union(tmp);
+  });
+  const bw = b.max.x - b.min.x;
+  const w = bw * 0.92;
+  const h = w * 0.4;
+  const yMid = b.max.y - bw * 0.03 - h / 2;
+  const cx = (b.min.x + b.max.x) / 2;
+  const geo = new THREE.PlaneGeometry(w, h, 24, 6);
+  const ray = new THREE.Raycaster();
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const dir = new THREE.Vector3(0, 0, -1).transformDirection(o.matrixWorld);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    const lx = cx + pos.getX(i);
+    const ly = yMid + pos.getY(i);
+    v.set(lx, ly, b.max.z + 1);
+    o.localToWorld(v);
+    ray.set(v, dir);
+    const hit = ray.intersectObject(o, true)[0];
+    const lp = hit ? o.worldToLocal(hit.point.clone()) : new THREE.Vector3(lx, ly, b.max.z);
+    pos.setXYZ(i, lx, ly, lp.z + 0.012);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  const screen = new THREE.Mesh(geo, m);
+  o.add(screen);
+  return screen;
+}
+
+function buildPrompt(s: Stage, slots: Slot[]) {
   const g = s.sets[1];
-  const x = SET_X[1];
-  // the screen
-  const W = 3.5;
-  const H = W * 9 / 16;
-  const frame = box(W + 0.16, H + 0.16, 0.05, black, 0.0, 2.15, -2.6);
-  const { c, ctx, tex } = canvasTex(768, 432);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(W, H), screenMat(tex));
-  screen.position.set(0.0, 2.15, -2.57);
-  const legs = [cyl(0.02, 0.02, 1.2, black, 0.0 - W / 2 + 0.2, 0.6, -2.62), cyl(0.02, 0.02, 1.2, black, 0.0 + W / 2 - 0.2, 0.6, -2.62)];
+  const DX = -0.55;
+  // the wall display: an agent workflow running
+  const W = 3.2;
+  const H = 1.8;
+  const WX = 0.6;
+  const wall = canvasTex(960, 540);
+  const frame = box(W + 0.16, H + 0.16, 0.05, black, WX, 3.15, -2.6);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(W, H), screenMat(wall.tex));
+  screen.position.set(WX, 3.15, -2.57);
+  screen.userData.tap = 'prompt';
+  const legs = [cyl(0.02, 0.02, 2.25, black, WX - W / 2 + 0.2, 1.12, -2.62), cyl(0.02, 0.02, 2.25, black, WX + W / 2 - 0.2, 1.12, -2.62)];
   g.add(frame, screen, ...legs);
+  s.taps.push(screen);
 
-  // the projector stand
-  const tableTop = box(0.9, 0.05, 0.6, mat('#2b2420', { roughness: 0.7 }), -1.2, 0.92, 1.05);
-  g.add(tableTop);
-  for (const [lx, lz] of [[-0.4, -0.25], [0.4, -0.25], [-0.4, 0.25], [0.4, 0.25]]) g.add(cyl(0.02, 0.02, 0.9, black, -1.2 + lx, 0.45, 1.05 + lz, 6));
+  // the desk monitor: a prompt being typed
+  const term = canvasTex(640, 256);
+  const termMat = screenMat(term.tex);
 
-  // projector faces +x; turn it toward the screen
-  const lens = new THREE.Vector3(x - 0.85, 1.3, 0.9);
-  const centre = new THREE.Vector3(x + 0.0, 2.15, -2.55);
-  const dir = centre.clone().sub(lens);
-  const rotY = Math.atan2(-dir.z, dir.x);
+  const deskTop = 1.43;
   slots.push(
-    { file: 'film-projector', set: 1, at: [-1.25, 0.945, 1.05], size: 0.62, rotY, tap: 'leader' },
-    { file: 'film-reel', set: 1, at: [-1.95, 0, 1.6], size: 0.36, fit: 'w', rotY: 0.3 },
-    { file: 'film-reel', set: 1, at: [-1.9, 0.36, 1.58], size: 0.3, fit: 'w', rotY: 0.9 },
+    { file: 'desk', set: 1, at: [DX, 0, -0.35], size: 2.2, fit: 'w', rotY: -Math.PI / 2, tap: 'prompt' },
+    {
+      file: 'monitor', set: 1, at: [DX, deskTop, -0.5], size: 1.5, fit: 'w', rotY: 0, tap: 'prompt',
+      done: (o) => {
+        const sc = fitMonitorScreen(o, termMat);
+        sc.userData.tap = 'prompt';
+      },
+    },
+    { file: 'keyboard', set: 1, at: [DX - 0.05, deskTop, 0.0], size: 0.8, fit: 'w', rotY: 0, tap: 'prompt' },
+    { file: 'mouse', set: 1, at: [DX + 0.65, deskTop, 0.02], size: 0.2, fit: 'w', rotY: Math.PI, tap: 'prompt' },
+    { file: 'chair', set: 1, at: [DX + 0.1, 0, 0.8], size: 1.6, rotY: Math.PI / 2 + 0.12, tap: 'prompt' },
   );
 
-  // the projector's light: a pyramid from the lens to the screen corners
-  const corners = [
-    [-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2], [-W / 2, H / 2],
-  ].map(([a, b]) => new THREE.Vector3(x + 0.0 + a, 2.15 + b, -2.56));
-  const pos: number[] = [];
-  const kk: number[] = [];
-  for (let i = 0; i < 4; i++) {
-    const a = corners[i];
-    const b = corners[(i + 1) % 4];
-    pos.push(lens.x, lens.y, lens.z, a.x, a.y, a.z, b.x, b.y, b.z);
-    kk.push(0, 1, 1);
-  }
-  const bg = new THREE.BufferGeometry();
-  bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  bg.setAttribute('k', new THREE.Float32BufferAttribute(kk, 1));
-  const beamMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    uniforms: { uOn: { value: 0 }, uTime: { value: 0 } },
-    vertexShader: /* glsl */ `attribute float k; varying float vK; varying vec3 vW; void main(){ vK = k; vW = position; gl_Position = projectionMatrix*viewMatrix*vec4(position,1.); }`,
-    fragmentShader: /* glsl */ `
-      uniform float uOn; uniform float uTime; varying float vK; varying vec3 vW;
-      void main(){
-        float dust = .75 + .25 * sin(vW.x*7. + uTime*.7) * sin(vW.y*9. - uTime*.5);
-        float a = (1. - vK*.7) * .055 * uOn * dust;
-        gl_FragColor = vec4(vec3(1., .93, .82) * a, 1.);
-      }`,
-  });
-  const projBeam = new THREE.Mesh(bg, beamMat);
-  projBeam.renderOrder = 5;
-  s.scene.add(projBeam);
-  g.userData.extra = projBeam;
-
-  const screenLight = new THREE.SpotLight('#fff1dc', 0, 12, 0.7, 0.8, 1.4);
-  screenLight.position.copy(lens);
-  screenLight.target.position.copy(centre);
-  s.scene.add(screenLight, screenLight.target);
-  s.pool.push({ light: screenLight, set: 1 });
-  s.lights.push({ light: screenLight, base: 30, order: 2 });
-  keyLight(s, 1, [-3.0, 3.3, 3.2], [-1.2, 0.8, 1.0], TUNGSTEN, 28, 4, 1.0);
-
-  // a film leader counting down, drawn on the canvas
+  let flow = 0;
   let t0 = performance.now();
-  s.leader = { restart: () => (t0 = performance.now()) };
-  const drawLeader = (now: number) => {
-    const el = (now - t0) / 1000;
+  s.prompt = {
+    next: () => {
+      flow = (flow + 1) % FLOWS.length;
+      t0 = performance.now();
+    },
+  };
+
+  const drawWall = (now: number) => {
+    const { ctx, c, tex } = wall;
     const w = c.width;
     const h = c.height;
-    const n = 8 - Math.floor(el % 7);
-    const k = el % 1;
-    ctx.fillStyle = '#cfc8b8';
+    const f = FLOWS[flow];
+    const el = (now - t0) / 1000;
+    ctx.fillStyle = '#0a1114';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#a49c8b';
-    ctx.beginPath();
-    ctx.moveTo(w / 2, h / 2);
-    ctx.arc(w / 2, h / 2, w, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#2a2622';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(0, h / 2);
-    ctx.lineTo(w, h / 2);
-    ctx.moveTo(w / 2, 0);
-    ctx.lineTo(w / 2, h);
-    ctx.stroke();
-    ctx.lineWidth = 6;
-    for (const r of [150, 175]) {
+    ctx.strokeStyle = 'rgba(233,228,218,.14)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(14, 14, w - 28, h - 28);
+    ctx.fillStyle = '#F2A65A';
+    ctx.font = '500 20px "Martian Mono Variable", monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('AGENT WORKFLOW', 40, 58);
+    ctx.fillStyle = SLATE;
+    ctx.font = '800 72px "Big Shoulders Display Variable", Impact, sans-serif';
+    ctx.fillText(f.name, 40, 130);
+    // nodes
+    const n = f.nodes.length;
+    const nw = 142;
+    const nh = 92;
+    const gap = (w - 80 - n * nw) / (n - 1);
+    const y = 250;
+    const active = Math.floor(el / 1.3) % n;
+    const centres: number[] = [];
+    for (let i = 0; i < n; i++) centres.push(40 + nw / 2 + i * (nw + gap));
+    // links with a moving packet
+    for (let i = 0; i < n - 1; i++) {
+      const x1 = centres[i] + nw / 2;
+      const x2 = centres[i + 1] - nw / 2;
+      ctx.strokeStyle = 'rgba(233,228,218,.3)';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+      ctx.moveTo(x1, y + nh / 2);
+      ctx.lineTo(x2, y + nh / 2);
       ctx.stroke();
+      const k = (el / 1.3 - i) % n;
+      const p = k >= 0 && k < 1 ? k : -1;
+      if (p >= 0 && i === active) {
+        ctx.fillStyle = '#F2A65A';
+        ctx.beginPath();
+        ctx.arc(x1 + (x2 - x1) * p, y + nh / 2, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-    ctx.fillStyle = '#1b1917';
-    ctx.font = '700 230px "Big Shoulders Display Variable", Impact, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(String(n), w / 2, h / 2 + 10);
-    // scratches and dust
-    ctx.fillStyle = 'rgba(30,26,22,.5)';
-    for (let i = 0; i < 6; i++) ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2 + Math.random() * 5);
-    ctx.fillRect((Math.sin(now / 300) * 0.5 + 0.5) * w, 0, 1, h);
+    for (let i = 0; i < n; i++) {
+      const x = centres[i] - nw / 2;
+      const on = i <= active;
+      ctx.fillStyle = i === active ? 'rgba(242,166,90,.2)' : 'rgba(233,228,218,.05)';
+      ctx.strokeStyle = on ? '#F2A65A' : 'rgba(233,228,218,.3)';
+      ctx.lineWidth = i === active ? 4 : 2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, nw, nh, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = on ? SLATE : 'rgba(233,228,218,.5)';
+      ctx.font = '700 22px "Martian Mono Variable", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(f.nodes[i], centres[i], y + nh / 2 + 8);
+      ctx.fillStyle = 'rgba(233,228,218,.45)';
+      ctx.font = '500 15px "Martian Mono Variable", monospace';
+      ctx.fillText(i === 0 || i === n - 1 ? 'PERSON' : 'AGENT ' + i, centres[i], y + nh + 28);
+    }
+    // review bar
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(233,228,218,.55)';
+    ctx.font = '500 17px "Martian Mono Variable", monospace';
+    ctx.fillText('PERSON APPROVES EVERY STEP', 40, 456);
+    ctx.fillStyle = 'rgba(233,228,218,.14)';
+    ctx.fillRect(40, 474, w - 80, 8);
+    ctx.fillStyle = '#2F7F86';
+    ctx.fillRect(40, 474, ((w - 80) * (active + ((el / 1.3) % 1))) / n, 8);
     tex.needsUpdate = true;
   };
+
+  const drawTerm = (now: number) => {
+    const { ctx, c, tex } = term;
+    const lines = PROMPTS[flow];
+    ctx.fillStyle = '#0b1215';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.font = '600 27px "Martian Mono Variable", monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    const total = lines.reduce((a, l) => a + l.length, 0);
+    let shown = Math.floor(((now - t0) / 1000) * 30);
+    for (let i = 0; i < lines.length; i++) {
+      const part = lines[i].slice(0, Math.max(0, shown));
+      shown -= lines[i].length;
+      ctx.fillStyle = i === lines.length - 1 ? '#F2A65A' : i % 2 ? '#7fc4ca' : SLATE;
+      ctx.fillText(part, 26, 42 + i * 39);
+      if (shown < 0) {
+        if (Math.floor(now / 450) % 2 === 0) ctx.fillRect(26 + ctx.measureText(part).width + 3, 42 + i * 39 - 24, 14, 29);
+        break;
+      }
+    }
+    // start over once it has run for a while
+    if ((now - t0) / 1000 > total / 30 + 3.5) t0 = now;
+    tex.needsUpdate = true;
+  };
+
   let last = 0;
   s.updaters.push((t, _dt, near) => {
-    beamMat.uniforms.uTime.value = t / 1000;
-    beamMat.uniforms.uOn.value = s.lightsOn;
-    projBeam.visible = near(1);
-    if (near(1) && t - last > 1000 / 24) {
+    if (!near(1)) return;
+    if (t - last > 1000 / 20) {
       last = t;
-      drawLeader(t);
+      drawWall(t);
+      drawTerm(t);
     }
   });
-  drawLeader(performance.now());
+  drawWall(performance.now());
+  drawTerm(performance.now());
+
+  keyLight(s, 1, [-3.0, 3.6, 3.0], [-0.5, 1.2, 0.2], TUNGSTEN, 30, 1, 1.0);
+  keyLight(s, 1, [3.2, 3.4, 2.2], [0.8, 1.8, -1.2], TEAL.clone().multiplyScalar(1.3), 22, 3, 0.9);
 }
 
 /* ---- set 2: music videos ---- */
@@ -1273,9 +1361,145 @@ function buildPost(s: Stage, slots: Slot[]) {
   keyLight(s, 5, [3, 3, 2], [1, 0.9, 0.9], TEAL.clone().multiplyScalar(1.3), 18, 4, 0.8);
 }
 
-/* ---- set 6: about and booking ---- */
-function buildAbout(s: Stage, slots: Slot[]) {
+/* ---- set 6: A&R, talent manager and music exec ---- */
+function buildAR(s: Stage, slots: Slot[]) {
   const g = s.sets[6];
+  // the wall: a neon A&R sign and the project, shining
+  const W = 3.9;
+  const H = 2.2;
+  const wall = canvasTex(1024, 578);
+  g.add(box(W + 0.16, H + 0.16, 0.05, black, 0, 2.45, -2.9));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(W, H), screenMat(wall.tex));
+  screen.position.set(0, 2.45, -2.87);
+  screen.userData.tap = 'shine';
+  g.add(screen, cyl(0.02, 0.02, 1.35, black, -W / 2 + 0.2, 0.68, -2.92), cyl(0.02, 0.02, 1.35, black, W / 2 - 0.2, 0.68, -2.92));
+  s.taps.push(screen);
+
+  let boost = 0; // 0..1, set by a tap and fading out
+  let boostAt = 0;
+  s.shine = {
+    pulse: () => {
+      boostAt = performance.now();
+      boost = 1;
+    },
+  };
+  let fontReady = false;
+  document.fonts.load('400 120px "Pinyon Script"').then(() => { fontReady = true; }).catch(() => {});
+  const drawWall = (now: number, flick: boolean) => {
+    const { ctx, c, tex } = wall;
+    const w = c.width;
+    const h = c.height;
+    ctx.fillStyle = '#0b1013';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(233,228,218,.14)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(14, 14, w - 28, h - 28);
+    // neon sign
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '800 190px "Big Shoulders Display Variable", Impact, sans-serif';
+    ctx.shadowColor = '#F2A65A';
+    ctx.shadowBlur = flick ? 18 : 42;
+    ctx.fillStyle = flick ? '#c98a4d' : '#ffd9a8';
+    ctx.fillText('A&R', 56, 232);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(233,228,218,.6)';
+    ctx.font = '500 19px "Martian Mono Variable", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('TALENT MANAGER / MUSIC EXEC', 62, 280);
+    // the project, in a script face, glowing and slowly breathing
+    const breathe = 0.5 + 0.5 * Math.sin(now / 900);
+    const k = Math.min(1, 0.55 + 0.45 * breathe + boost * 0.9);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = `400 ${fontReady ? 170 : 120}px "Pinyon Script", "Snell Roundhand", cursive`;
+    for (const [blur, a] of [[70, 0.5], [34, 0.7], [12, 1]] as const) {
+      ctx.shadowColor = `rgba(255,120,170,${a * k})`;
+      ctx.shadowBlur = blur * (0.6 + 0.6 * k);
+      ctx.fillStyle = `rgba(255,${200 + 40 * k},${215 + 30 * k},${0.35 + 0.65 * k})`;
+      ctx.fillText('Foreplay', w * 0.4 + 20, 455);
+    }
+    ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = SLATE;
+    ctx.font = '700 19px "Martian Mono Variable", monospace';
+    ctx.fillText('CREATIVE PRODUCER / EXECUTIVE PRODUCER / DIRECTOR', w * 0.4 + 20, 520);
+    tex.needsUpdate = true;
+  };
+
+  // a mixing console: cabinet, sloped top, faders and a row of level lights
+  const wood = mat('#2b2420', { roughness: 0.7 });
+  const consoleG = new THREE.Group();
+  consoleG.add(box(2.1, 0.8, 0.72, wood, 0, 0.4, 0));
+  const top = box(2.2, 0.1, 0.8, black, 0, 0.85, 0);
+  top.rotation.x = 0.18;
+  consoleG.add(top);
+  const knobM = mat('#c9c3b6', { roughness: 0.4, metalness: 0.6 });
+  const faderM = mat('#e9e4da', { roughness: 0.5 });
+  for (let i = 0; i < 12; i++) {
+    const x = -0.93 + i * 0.169;
+    const slot = box(0.025, 0.012, 0.3, mat('#050607'), x, 0.909, 0.08);
+    slot.rotation.x = 0.18;
+    consoleG.add(slot);
+    const cap = box(0.06, 0.03, 0.05, faderM, x, 0.925, 0.03 + (i % 5) * 0.045);
+    cap.rotation.x = 0.18;
+    consoleG.add(cap);
+    const knob = cyl(0.026, 0.026, 0.03, knobM, x, 0.945, -0.22, 10);
+    knob.rotation.x = 0.18;
+    consoleG.add(knob);
+  }
+  const meterM = new THREE.MeshBasicMaterial({ color: '#F2A65A', toneMapped: false });
+  const meters: THREE.Mesh[] = [];
+  for (let i = 0; i < 12; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.012), meterM);
+    m.position.set(-0.93 + i * 0.169, 0.99, -0.34);
+    m.rotation.x = 0.18;
+    m.geometry.translate(0, 0.05, 0);
+    consoleG.add(m);
+    meters.push(m);
+  }
+  consoleG.position.set(0, 0, 0.35);
+  consoleG.traverse((o) => (o.userData.tap = 'shine'));
+  g.add(consoleG);
+  s.taps.push(consoleG);
+
+  // a mic on a stand beside the console
+  g.add(cyl(0.16, 0.18, 0.03, steel, 1.55, 0.015, 0.95, 24), cyl(0.012, 0.012, 1.28, steel, 1.55, 0.65, 0.95, 8));
+  slots.push(
+    { file: 'vintage_microphone', set: 6, at: [1.55, 1.27, 0.95], size: 0.34, rotY: -0.3, tap: 'shine' },
+    { file: 'pa-speaker', set: 6, at: [-2.5, 0, -1.0], size: 1.6, rotY: Math.PI + 0.3, tap: 'shine' },
+    { file: 'pa-speaker', set: 6, at: [2.5, 0, -1.1], size: 1.6, rotY: Math.PI - 0.3, tap: 'shine' },
+  );
+
+  const glow = new THREE.PointLight('#ffb45e', 0, 5, 1.6);
+  glow.position.set(SET_X[6], 2.3, -2.0);
+  s.scene.add(glow);
+  s.pool.push({ light: glow, set: 6 });
+  s.lights.push({ light: glow, base: 4, order: 3 });
+  keyLight(s, 6, [-2.8, 3.4, 2.6], [0, 1.0, 0.3], TUNGSTEN, 34, 1, 1.1);
+  keyLight(s, 6, [2.8, 3.2, 2.2], [0.4, 0.9, 0.3], TEAL.clone().multiplyScalar(1.3), 22, 2, 0.9);
+
+  let lastFlick = false;
+  let last = 0;
+  s.updaters.push((t, _dt, near) => {
+    if (!near(6)) return;
+    boost = Math.max(0, 1 - (t - boostAt) / 1600) * (boostAt ? 1 : 0);
+    meters.forEach((m, i) => (m.scale.y = 0.25 + 0.75 * Math.abs(Math.sin(t / (260 + i * 40) + i))));
+    const flick = Math.sin(t / 110) > 0.992;
+    if (t - last > 60 || flick !== lastFlick) {
+      last = t;
+      lastFlick = flick;
+      drawWall(t, flick);
+    }
+  });
+  drawWall(performance.now(), false);
+}
+
+/* ---- set 7: about and booking ---- */
+function buildAbout(s: Stage, slots: Slot[]) {
+  const g = s.sets[7];
   // an apple box with the clapperboard leaning on it
   const apple = mat('#8a6a48', { roughness: 0.8 });
   g.add(box(0.5, 0.2, 0.3, apple, 0.85, 0.1, 0.75));
@@ -1311,15 +1535,15 @@ function buildAbout(s: Stage, slots: Slot[]) {
   st.position.set(2.05, 0, -0.5);
   g.add(mon, st);
 
-  keyLight(s, 6, [-2.8, 3.4, 2.4], [-0.4, 0.6, 0.3], TUNGSTEN, 40, 1, 1.2);
-  keyLight(s, 6, [2.8, 3.6, 1.8], [0.9, 0.3, 0.7], new THREE.Color('#ffe9cf'), 24, 2, 0.8);
-  const r = fresnelRig(s, 6, [-2.6, 1.8], 1.8, [-0.4, 0.8, 0.3]);
+  keyLight(s, 7, [-2.8, 3.4, 2.4], [-0.4, 0.6, 0.3], TUNGSTEN, 40, 1, 1.2);
+  keyLight(s, 7, [2.8, 3.6, 1.8], [0.9, 0.3, 0.7], new THREE.Color('#ffe9cf'), 24, 2, 0.8);
+  const r = fresnelRig(s, 7, [-2.6, 1.8], 1.8, [-0.4, 0.8, 0.3]);
   slots.push(
-    { file: 'director-chair', set: 6, at: [-0.4, 0, 0.2], size: 1.25, rotY: 0.32, tap: 'clap' },
-    { file: 'fresnel-light', set: 6, at: r.pos, size: 0.55, rotY: r.rotY },
-    { file: 'c-stand', set: 6, at: [-2.0, 0, -1.6], size: 2.6, rotY: 1.2 },
+    { file: 'director-chair', set: 7, at: [-0.4, 0, 0.2], size: 1.25, rotY: 0.32, tap: 'clap' },
+    { file: 'fresnel-light', set: 7, at: r.pos, size: 0.55, rotY: r.rotY },
+    { file: 'c-stand', set: 7, at: [-2.0, 0, -1.6], size: 2.6, rotY: 1.2 },
     {
-      file: 'clapperboard', set: 6, at: [0.85, 0.2, 0.86], size: 0.55, fit: 'w', rotY: -0.25, tap: 'clap',
+      file: 'clapperboard', set: 7, at: [0.85, 0.2, 0.86], size: 0.55, fit: 'w', rotY: -0.25, tap: 'clap',
       done: (o, st2) => {
         o.rotation.x = -0.18;
         const pivot = hingeFlap(o);
@@ -1460,11 +1684,12 @@ export async function startSet(canvas: HTMLCanvasElement, opts: { skipIntro: boo
   const slots: Slot[] = [];
   buildFloor(s);
   await buildHero(s, slots);
-  buildReel(s, slots);
+  buildPrompt(s, slots);
   buildMusic(s, slots);
   buildAI(s, slots);
   buildPhoto(s, slots);
   buildPost(s, slots);
+  buildAR(s, slots);
   buildAbout(s, slots);
 
   // stand-in lights: unlit, they only keep the light count constant
@@ -1904,7 +2129,8 @@ function tap(s: Stage, what: string) {
   if (what === 'strobe') fireStrobe(s);
   if (what === 'holo') s.holo?.next();
   if (what === 'gels') s.gels?.next();
-  if (what === 'leader') s.leader?.restart();
+  if (what === 'prompt') s.prompt?.next();
+  if (what === 'shine') s.shine?.pulse();
   if (what === 'grade') {
     const order: GradeId[] = ['teal', 'film', 'mono', 'log', 'clean'];
     const next = order[(order.indexOf(s.gradeId) + 1) % order.length];

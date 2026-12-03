@@ -13,7 +13,7 @@ const ids = ['top', ...scenes.map((s) => s.id)];
 const isReload = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload';
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 if (isReload) {
-  const home = /^\/(reel|music-videos|commercials|photography|post-production|about|book|credits)\/?$/.test(location.pathname) ? '/' : location.pathname;
+  const home = /^\/(ai-prompt|music-videos|commercials|photography|post-production|ar|about|book|credits)\/?$/.test(location.pathname) ? '/' : location.pathname;
   history.replaceState(null, '', home);
   window.scrollTo(0, 0);
 }
@@ -150,6 +150,21 @@ document.addEventListener('click', (e) => {
     return;
   }
   const src = b.dataset.video!;
+  const list = b.closest('[data-playlist]');
+  if (list) {
+    // a rail of films: open full screen with the whole rail to swipe through
+    const btns = [...list.querySelectorAll<HTMLButtonElement>('[data-video]')];
+    const items = btns.map((x) => ({
+      src: x.dataset.video!,
+      poster: x.dataset.poster,
+      alt: (x.getAttribute('aria-label') ?? 'Video').replace(/^Play /, ''),
+      cap: '',
+      video: true,
+    }));
+    pauseAll();
+    openViewer(items, btns.indexOf(b));
+    return;
+  }
   if (b.hasAttribute('data-vertical')) {
     // tall clips are too small to watch in the card: play them full screen
     pauseAll();
@@ -169,7 +184,7 @@ document.addEventListener('click', (e) => {
 const viewer = document.getElementById('viewer') as HTMLDialogElement | null;
 const vStage = viewer?.querySelector<HTMLElement>('[data-viewer-stage]');
 const vCap = viewer?.querySelector<HTMLElement>('[data-viewer-cap]');
-type ViewItem = { src: string; alt: string; cap: string };
+type ViewItem = { src: string; alt: string; cap: string; video?: boolean; poster?: string };
 let vItems: ViewItem[] = [];
 let vIndex = 0;
 let vOpener: HTMLElement | null = null;
@@ -178,14 +193,22 @@ function showPhoto(i: number) {
   if (!vStage || !vCap || !vItems.length) return;
   vIndex = (i + vItems.length) % vItems.length;
   const it = vItems[vIndex];
-  const img = new Image();
-  img.src = it.src;
-  img.alt = it.alt;
-  img.decoding = 'async';
-  vStage.replaceChildren(img);
+  vStage.querySelectorAll('video').forEach((v) => v.pause());
+  if (it.video) {
+    vStage.replaceChildren(makePlayer(it.src, it.poster, it.alt));
+  } else {
+    const img = new Image();
+    img.src = it.src;
+    img.alt = it.alt;
+    img.decoding = 'async';
+    vStage.replaceChildren(img);
+  }
   vCap.textContent = `${vIndex + 1} of ${vItems.length}. ${it.cap}${it.cap ? ': ' : ''}${it.alt}`;
-  // warm the neighbours so the arrows feel instant
-  for (const d of [1, -1]) new Image().src = vItems[(vIndex + d + vItems.length) % vItems.length].src;
+  // warm the neighbours so the arrows feel instant (photos only: videos start when opened)
+  for (const d of [1, -1]) {
+    const n = vItems[(vIndex + d + vItems.length) % vItems.length];
+    if (!n.video) new Image().src = n.src;
+  }
 }
 function openViewer(items: ViewItem[], start: number, video?: HTMLVideoElement, label = '') {
   if (!viewer || !vStage || !vCap) return;
@@ -227,21 +250,37 @@ viewer?.addEventListener('close', () => {
 viewer?.querySelector('[data-viewer-close]')?.addEventListener('click', () => viewer.close());
 viewer?.querySelector('[data-viewer-prev]')?.addEventListener('click', () => showPhoto(vIndex - 1));
 viewer?.querySelector('[data-viewer-next]')?.addEventListener('click', () => showPhoto(vIndex + 1));
+let swipedAt = 0;
 viewer?.addEventListener('click', (e) => {
+  // a mouse swipe ends in a click on the backdrop: that is not a request to close
+  if (performance.now() - swipedAt < 500) return;
   if (e.target === viewer || e.target === vStage) viewer.close();
 });
 viewer?.addEventListener('keydown', (e) => {
   if (!vItems.length) return;
+  // arrow keys on a focused video belong to its own seek bar
+  if ((e.target as Element).tagName === 'VIDEO') return;
   if (e.key === 'ArrowLeft') showPhoto(vIndex - 1);
   if (e.key === 'ArrowRight') showPhoto(vIndex + 1);
 });
 let swipeX: number | null = null;
-vStage?.addEventListener('pointerdown', (e) => (swipeX = e.clientX));
+vStage?.addEventListener('pointerdown', (e) => {
+  swipeX = e.clientX;
+  // a drag that starts on a video's control bar scrubs; it is not a swipe
+  const t = e.target as Element;
+  if (t.tagName === 'VIDEO') {
+    const r = t.getBoundingClientRect();
+    if (e.clientY > r.bottom - 64) swipeX = null;
+  }
+});
 vStage?.addEventListener('pointerup', (e) => {
   if (swipeX === null || !vItems.length) return;
   const dx = e.clientX - swipeX;
   swipeX = null;
-  if (Math.abs(dx) > 60) showPhoto(vIndex + (dx < 0 ? 1 : -1));
+  if (Math.abs(dx) > 60) {
+    swipedAt = performance.now();
+    showPhoto(vIndex + (dx < 0 ? 1 : -1));
+  }
 });
 
 /* ---- the contact sheet: filter, show more, open a frame ---- */
@@ -322,6 +361,42 @@ if (loops.length && !reduce) {
   );
   loops.forEach((v) => io.observe(v));
 }
+
+/* ---- rails: a mouse can drag them sideways like a finger does ---- */
+document.querySelectorAll<HTMLElement>('.rail').forEach((rail) => {
+  let down = false;
+  let moved = false;
+  let startX = 0;
+  let startLeft = 0;
+  rail.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    down = true;
+    moved = false;
+    startX = e.clientX;
+    startLeft = rail.scrollLeft;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!down) return;
+    const dx = e.clientX - startX;
+    if (!moved && Math.abs(dx) < 6) return;
+    moved = true;
+    rail.classList.add('dragging');
+    rail.scrollLeft = startLeft - dx;
+  });
+  window.addEventListener('pointerup', () => {
+    if (!down) return;
+    down = false;
+    rail.classList.remove('dragging');
+    if (moved) setTimeout(() => (moved = false), 0);
+  });
+  // a drag is not a click on whatever it ended over
+  rail.addEventListener('click', (e) => {
+    if (moved) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+});
 
 /* ---- the call sheet ---- */
 const form = document.querySelector<HTMLFormElement>('[data-callsheet]');

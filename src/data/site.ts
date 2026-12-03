@@ -18,11 +18,11 @@ export const profile = {
   whatsapp: '2349160329006',
   instagram: 'https://www.instagram.com/topshooter3pe/',
   instagramHandle: '@Topshooter3pe',
-  /** add /img/portrait.webp and set this to show his photo */
-  portrait: '/img/portrait.webp' as string,
+  /** add /img/aduluso.webp and set this to show his photo */
+  portrait: '/img/aduluso.webp' as string,
 };
 
-export type SceneId = 'reel' | 'music-videos' | 'commercials' | 'photography' | 'post-production' | 'about' | 'book';
+export type SceneId = 'ai-prompt' | 'music-videos' | 'commercials' | 'photography' | 'post-production' | 'ar' | 'about' | 'book';
 
 export interface Scene {
   id: SceneId;
@@ -37,18 +37,18 @@ export interface Scene {
 
 export const scenes: Scene[] = [
   {
-    id: 'reel',
-    name: 'Reel',
-    title: 'Showreel',
-    slate: 'SHOWREEL',
-    lede: 'A cut of recent music videos, commercials and event work.',
-    description: 'The Topshooter Creatives showreel: music videos, commercials, AI productions and event work.',
+    id: 'ai-prompt',
+    name: 'AI Prompt Engineer',
+    title: 'AI Prompt Engineer',
+    slate: 'AI PROMPT ENGINEER',
+    lede: 'Prompts and agent workflows that take a brief from idea to finished media, with a person directing every step.',
+    description: 'Aduluso Nwaobasi designs prompts and agentic AI workflows for film, advertising and web projects, and has built and shipped sites for small businesses.',
   },
   {
     id: 'music-videos',
-    name: 'Music videos',
-    title: 'Music videos',
-    slate: 'MUSIC VIDEOS',
+    name: 'Music Videos/Visualizers',
+    title: 'Music Videos/Visualizers',
+    slate: 'MUSIC VIDEOS/VISUALIZERS',
     lede: 'Direction, cinematography and the edit, from treatment and storyboard to the final grade.',
     description: 'Music videos directed, shot and edited by Topshooter Creatives, including work for Winnar and Carroo.',
   },
@@ -75,6 +75,14 @@ export const scenes: Scene[] = [
     slate: 'POST',
     lede: 'Editing, colour grading, sound and motion graphics, finished in DaVinci Resolve, Premiere Pro and After Effects.',
     description: 'Video editing, colour grading, sound design and motion graphics by Topshooter Creatives.',
+  },
+  {
+    id: 'ar',
+    name: 'A&R / Talent / Music Exec',
+    title: 'A&R / Talent Manager / Music Exec',
+    slate: 'A&R / TALENT / MUSIC EXEC',
+    lede: 'Finding artists, shaping projects and running the business around the music.',
+    description: 'A&R, talent management and music executive work by Aduluso Nwaobasi: music projects including Foreplay, and artists such as Lekujj, Sahmlowkey and Carroo.',
   },
   {
     id: 'about',
@@ -119,16 +127,45 @@ export interface Film {
   seconds?: number;
 }
 
-export const showreel: Film = { title: 'Showreel', role: 'Directed, shot and edited' };
-
-export const musicVideos: Film[] = [
-  { role: 'Music video', video: '/video/mv-cut-4.mp4', poster: '/img/posters/mv-cut-4.webp', seconds: 20 },
+/** AI prompt engineering: how he builds with AI, and the sites he has shipped */
+export const promptServices = [
+  { name: 'Prompt design and testing', text: 'System prompts, structured outputs and test sets, so a model gives the same quality on the hundredth run as on the first.' },
+  { name: 'Agentic workflows', text: 'Chains of AI agents, each with one job (research, script, shot list, generate, review), handing work to the next and to a person for sign-off.' },
+  { name: 'Creative production with AI', text: 'Language models plan and write, generative image and video models make the shots, and the cut is finished in DaVinci Resolve and After Effects.' },
+  { name: 'Quality checks', text: 'Review steps that compare every output with the brief, flag what drifted, and send it back before a client sees it.' },
+];
+export const promptSteps = [
+  { step: 'Brief', text: 'The goal, audience, references and limits, written down once so every agent works from the same page.' },
+  { step: 'Plan', text: 'An agent turns the brief into a treatment, script and shot list, and a person approves it.' },
+  { step: 'Generate', text: 'Image and video agents make each shot from the approved plan, keeping characters and looks consistent.' },
+  { step: 'Review', text: 'A checking agent scores every shot against the brief. Weak ones go back for another pass.' },
+  { step: 'Finish', text: 'Edit, grade, sound and delivery are done by hand, in the formats the client needs.' },
+];
+export interface BuiltSite { name: string; url: string; text: string }
+export const builtSites: BuiltSite[] = [
+  { name: 'Tia’s Hair Place', url: 'https://tiashairplace.netlify.app/', text: 'Human-hair wigs, revamps and custom orders, with orders confirmed on WhatsApp.' },
+  { name: 'Lowkey Cutz', url: 'https://lowkey-cutz.netlify.app/', text: 'A home-service barber: cuts, colour, locs, twists and scalp care, booked on WhatsApp.' },
+  { name: 'Mike’s Sneaks', url: 'https://mike-sneakes.netlify.app/', text: 'New, pre-loved and custom sneakers in Lagos, ordered on WhatsApp.' },
+  { name: 'Rain G’s Place', url: 'https://raing.netlify.app/', text: 'A salon and men’s boutique: hair, locs, braids, nails, lashes and clothing, in store or at home.' },
 ];
 
-/** vertical visualizers */
-export const visualizers: Film[] = [
+/** A&R, talent management and executive work */
+export const arProjects = [
+  { name: 'Foreplay', role: 'Creative producer, executive producer and director. His own project.' },
+];
+export const arArtists = ['Lekujj', 'Sahmlowkey', 'Carroo'];
+export const arServices = [
+  { name: 'A&R', text: 'Finding artists and songs, matching them with producers and directors, and shaping each release.' },
+  { name: 'Talent management', text: 'Planning an artist’s releases, shows and content, and handling the people around them.' },
+  { name: 'Music executive work', text: 'Budgets, deals and delivery: keeping a project on schedule from first demo to release.' },
+  { name: 'Music video and visuals', text: 'Directing and producing the videos and visualizers for the same artists, in house.' },
+];
+
+/** one swipeable rail: music video and visualizers together, in playing order */
+export const musicVideos: Film[] = [
   { title: 'Miliki', role: 'Visualizer', video: '/video/miliki-1.mp4', poster: '/img/posters/miliki-1.webp', seconds: 28, vertical: true },
   { title: 'Miliki', role: 'Visualizer', video: '/video/miliki-2.mp4', poster: '/img/posters/miliki-2.webp', seconds: 17, vertical: true },
+  { role: 'Music video', video: '/video/mv-cut-4.mp4', poster: '/img/posters/mv-cut-4.webp', seconds: 20 },
   { title: 'Miliki', role: 'Visualizer', video: '/video/miliki-3.mp4', poster: '/img/posters/miliki-3.webp', seconds: 17, vertical: true },
   { title: 'Miliki', role: 'Visualizer', video: '/video/miliki-4.mp4', poster: '/img/posters/miliki-4.webp', seconds: 30, vertical: true },
   { title: 'Miliki', role: 'Visualizer', video: '/video/miliki-5.mp4', poster: '/img/posters/miliki-5.webp', seconds: 28, vertical: true },
@@ -143,7 +180,7 @@ export const musicProcess = [
 
 export const commercialWork: Film[] = [
   { role: 'AI film', video: '/video/ai-1.mp4', poster: '/img/posters/ai-1.webp', seconds: 125 },
-  { role: 'AI film', video: '/video/ai-4.mp4', poster: '/img/posters/ai-4.webp', seconds: 166 },
+  { role: 'AI film', video: '/video/ai-5.mp4', poster: '/img/posters/ai-5.webp', seconds: 72 },
 ];
 
 /** vertical fashion films */
@@ -161,7 +198,7 @@ export const commercialServices = [
 
 export const aiTools = ['Higgsfield AI', 'Generative image and video models', 'After Effects', 'DaVinci Resolve'];
 
-export const photoKinds = ['Portrait', 'Editorial', 'Fashion', 'Event'] as const;
+export const photoKinds = ['Editorial', 'Fashion', 'Portrait'] as const;
 export type PhotoKind = (typeof photoKinds)[number];
 export interface Photo {
   src: string;
@@ -172,73 +209,85 @@ export interface Photo {
 }
 /** add files to /public/img/photos and list them here; the order is the order on the page */
 export const photos: Photo[] = [
-  { src: '/img/photos/portrait-01.webp', alt: 'Woman with soda cans in her hair against green foliage', kind: 'Editorial', print: true },
-  { src: '/img/photos/portrait-02.webp', alt: 'Woman in white sunglasses and a printed headscarf', kind: 'Fashion', print: true },
-  { src: '/img/photos/portrait-03.webp', alt: 'Man with a silver chain against a lilac backdrop', kind: 'Portrait', print: true },
-  { src: '/img/photos/portrait-04.webp', alt: 'Black and white close portrait of a man with a silver chain', kind: 'Portrait', print: true },
-  { src: '/img/photos/portrait-05.webp', alt: 'Man framed by red flowers', kind: 'Editorial', print: true },
-  { src: '/img/photos/portrait-06.webp', alt: 'Woman with long red locs lying on a green floor', kind: 'Editorial', print: true },
-  { src: '/img/photos/portrait-07.webp', alt: 'Man in a striped suit with face paint standing in tall grass', kind: 'Fashion', print: true },
-  { src: '/img/photos/portrait-08.webp', alt: 'Woman with long braids and sunglasses in a denim jacket', kind: 'Fashion', print: true },
-  { src: '/img/photos/portrait-09.webp', alt: 'Close portrait of a man in a grey blazer with a silver hoop earring', kind: 'Portrait' },
-  { src: '/img/photos/portrait-10.webp', alt: 'Man in a patterned shirt and shorts standing by a pond', kind: 'Fashion', print: true },
-  { src: '/img/photos/portrait-11.webp', alt: 'Man in round glasses and a black sweater resting his chin on his hand', kind: 'Portrait' },
-  { src: '/img/photos/portrait-12.webp', alt: 'Woman with soda cans in her hair looking up at the camera', kind: 'Editorial' },
-  { src: '/img/photos/portrait-13.webp', alt: 'Man in a blue-sleeved sweatshirt with arms outstretched on a hill', kind: 'Fashion' },
-  { src: '/img/photos/portrait-14.webp', alt: 'Man in profile with a hoop earring and a black turtleneck', kind: 'Portrait' },
-  { src: '/img/photos/portrait-15.webp', alt: 'Man in a striped suit raising an arm in tall grass', kind: 'Fashion' },
-  { src: '/img/photos/portrait-16.webp', alt: 'Woman in a green off-shoulder top by a rustic wall', kind: 'Fashion' },
-  { src: '/img/photos/portrait-17.webp', alt: 'Man in a brown jacket resting on a rock, looking at the camera', kind: 'Editorial' },
-  { src: '/img/photos/portrait-18.webp', alt: 'Man in a navy blazer looking up with his eyes closed', kind: 'Portrait' },
-  { src: '/img/photos/portrait-19.webp', alt: 'Man in a blue and white sweatshirt reaching up in tall dry grass', kind: 'Fashion' },
-  { src: '/img/photos/portrait-20.webp', alt: 'Upside-down portrait of a woman against a metal rail', kind: 'Editorial' },
-  { src: '/img/photos/portrait-21.webp', alt: 'Man in round glasses and a black sweater looking at the camera', kind: 'Portrait' },
-  { src: '/img/photos/portrait-22.webp', alt: 'Man in a striped suit sitting in tall grass', kind: 'Fashion' },
-  { src: '/img/photos/portrait-23.webp', alt: 'Man in a brown jacket leaning on a rock', kind: 'Editorial' },
-  { src: '/img/photos/portrait-24.webp', alt: 'Man in a dark blazer and black turtleneck with his eyes closed', kind: 'Portrait' },
-  { src: '/img/photos/portrait-25.webp', alt: 'Man in a blue-sleeved sweatshirt standing in dry grass', kind: 'Fashion' },
-  { src: '/img/photos/portrait-26.webp', alt: 'Woman in a green off-shoulder top leaning on a wall', kind: 'Fashion' },
-  { src: '/img/photos/portrait-27.webp', alt: 'Man in a patterned jacket with face paint, half hidden in tall grass', kind: 'Editorial' },
-  { src: '/img/photos/portrait-28.webp', alt: 'Close portrait of a man in round glasses with a shell necklace', kind: 'Portrait' },
-  { src: '/img/photos/portrait-29.webp', alt: 'Man in a brown jacket reaching toward the camera', kind: 'Editorial' },
-  { src: '/img/photos/portrait-30.webp', alt: 'Man with a silver hoop earring looking to the side in a grey blazer', kind: 'Portrait' },
-  { src: '/img/photos/portrait-31.webp', alt: 'Man in a blue sweatshirt sitting in golden grass', kind: 'Fashion' },
-  { src: '/img/photos/portrait-32.webp', alt: 'Close portrait of a man\'s jaw and silver cross necklace over a black turtleneck', kind: 'Portrait' },
-  { src: '/img/photos/portrait-33.webp', alt: 'Man standing on a grassy hillside in dark trousers', kind: 'Editorial' },
-  { src: '/img/photos/portrait-34.webp', alt: 'Man seen from behind on a hillside with his hands clasped', kind: 'Editorial' },
-  { src: '/img/photos/portrait-35.webp', alt: 'Woman in a green off-shoulder top sitting by a rustic wall', kind: 'Fashion' },
-  { src: '/img/photos/portrait-36.webp', alt: 'Detail of a man\'s hands and rings against a dark jacket', kind: 'Fashion' },
-  { src: '/img/photos/portrait-37.webp', alt: 'Black and white portrait of a shirtless man with a chain', kind: 'Portrait' },
-  { src: '/img/photos/event-01.webp', alt: 'Performer in an orange jacket under orange stage light', kind: 'Event', print: true },
-  { src: '/img/photos/event-02.webp', alt: 'Performer with light beams over an orange LED wall', kind: 'Event' },
-  { src: '/img/photos/event-03.webp', alt: 'Artist crouching on stage in a red jacket', kind: 'Event' },
-  { src: '/img/photos/event-04.webp', alt: 'Performer in an orange jacket and white vest, smiling', kind: 'Event' },
-  { src: '/img/photos/event-05.webp', alt: 'Artist crouching under a white beam of light', kind: 'Event' },
-  { src: '/img/photos/event-06.webp', alt: 'Artist in a red jacket singing under red light', kind: 'Event' },
-  { src: '/img/photos/event-07.webp', alt: 'Artist on stage under yellow beams and an orange screen', kind: 'Event' },
-  { src: '/img/photos/event-08.webp', alt: 'Black and white shot of a rapper with a band behind him', kind: 'Event' },
-  { src: '/img/photos/event-09.webp', alt: 'Performer in a pale blue shirt pointing on stage', kind: 'Event' },
-  { src: '/img/photos/event-10.webp', alt: 'Artist in a patterned cap performing in red light', kind: 'Event' },
-  { src: '/img/photos/event-11.webp', alt: 'Artist performing under yellow stage lights', kind: 'Event' },
-  { src: '/img/photos/event-12.webp', alt: 'Artist performing on stage under red light', kind: 'Event' },
-  { src: '/img/photos/event-13.webp', alt: 'Dancer in a lilac top mid-move on stage', kind: 'Event' },
-  { src: '/img/photos/event-14.webp', alt: 'Performer dancing in green light behind a drum kit', kind: 'Event' },
-  { src: '/img/photos/event-15.webp', alt: 'Performer reaching up on stage in green light', kind: 'Event' },
-  { src: '/img/photos/event-16.webp', alt: 'Friends smiling in a crowd at a festival', kind: 'Event' },
-  { src: '/img/photos/event-17.webp', alt: 'Smiling woman waving at a daytime festival', kind: 'Event' },
+  { src: '/img/photos/editorial-01.webp', alt: 'Man in a blue and grey sweatshirt reaching up in tall dry grass on a hillside', kind: 'Editorial' },
+  { src: '/img/photos/editorial-02.webp', alt: 'Man in a blue and grey sweatshirt standing on a grass path under a pale sky', kind: 'Editorial' },
+  { src: '/img/photos/editorial-03.webp', alt: 'Man in a blue and grey sweatshirt crouching in tall golden grass', kind: 'Editorial' },
+  { src: '/img/photos/editorial-04.webp', alt: 'Man in a blue and grey sweatshirt with arms outstretched against a stormy sky', kind: 'Editorial' },
+  { src: '/img/photos/editorial-05.webp', alt: 'Man in a striped suit with jewelled face paint sitting in green grass', kind: 'Editorial' },
+  { src: '/img/photos/editorial-06.webp', alt: 'Man in a striped suit and beads with one arm raised in tall green grass', kind: 'Editorial', print: true },
+  { src: '/img/photos/editorial-07.webp', alt: 'Man in a striped suit striking a pose in tall green grass', kind: 'Editorial' },
+  { src: '/img/photos/editorial-08.webp', alt: 'Man in a striped suit seated in green grass', kind: 'Editorial' },
+  { src: '/img/photos/editorial-09.webp', alt: 'Man in a brown jacket leaning on a mound of red earth', kind: 'Editorial' },
+  { src: '/img/photos/editorial-10.webp', alt: 'Close-up of a face behind black sunglasses', kind: 'Editorial' },
+  { src: '/img/photos/editorial-11.webp', alt: 'Man in a brown jacket peering over a mound of earth', kind: 'Editorial' },
+  { src: '/img/photos/editorial-12.webp', alt: 'Man in a brown jacket reaching a hand toward the camera', kind: 'Editorial' },
+  { src: '/img/photos/editorial-13.webp', alt: 'Woman with long red locs lying on a tennis court holding a lighter', kind: 'Editorial' },
+  { src: '/img/photos/editorial-14.webp', alt: 'Woman with long red locs lying on a court with a wine bottle and a cigarette', kind: 'Editorial', print: true },
+  { src: '/img/photos/editorial-15.webp', alt: 'Woman with red locs lying on a court at night beside a bag and a wine bottle', kind: 'Editorial' },
+  { src: '/img/photos/editorial-16.webp', alt: 'Woman with red locs spread around her head, holding a cigarette and a wine bottle', kind: 'Editorial' },
+  { src: '/img/photos/editorial-17.webp', alt: 'Black and white portrait of a man with a flat-top and a silver chain', kind: 'Editorial' },
+  { src: '/img/photos/editorial-18.webp', alt: 'Portrait of a man with a silver chain against a lilac backdrop', kind: 'Editorial', print: true },
+  { src: '/img/photos/editorial-19.webp', alt: 'Black and white portrait of a shirtless man with a silver cross chain', kind: 'Editorial' },
+  { src: '/img/photos/editorial-20.webp', alt: 'Woman seen from above, upside down, with her head over a metal bar', kind: 'Editorial' },
+  { src: '/img/photos/editorial-21.webp', alt: 'Man holding red flowers against his chest in front of a flowering tree', kind: 'Editorial', print: true },
+  { src: '/img/photos/editorial-22.webp', alt: 'Shirtless man in black trousers standing on a green hillside', kind: 'Editorial' },
+  { src: '/img/photos/editorial-23.webp', alt: 'Man seen from behind on a hillside with his hands clasped behind his back', kind: 'Editorial' },
+  { src: '/img/photos/fashion-01.webp', alt: 'Woman in a white blouse with soda cans in her hair against green foliage', kind: 'Fashion', print: true },
+  { src: '/img/photos/fashion-02.webp', alt: 'Close-up of a woman with soda cans in her hair and gold eyeliner', kind: 'Fashion' },
+  { src: '/img/photos/fashion-03.webp', alt: 'Woman with soda cans in her hair glancing sideways, hand on her shoulder', kind: 'Fashion' },
+  { src: '/img/photos/fashion-04.webp', alt: 'Woman with soda cans in her hair looking into the camera, hand on her shoulder', kind: 'Fashion' },
+  { src: '/img/photos/fashion-05.webp', alt: 'Man in a camouflage shirt and shorts stepping over rocks by a pond', kind: 'Fashion' },
+  { src: '/img/photos/fashion-06.webp', alt: 'Man in a camouflage shirt and shorts holding his white tee, framed by leaves', kind: 'Fashion' },
+  { src: '/img/photos/fashion-07.webp', alt: 'Man in a camouflage shirt and shorts walking by a pond', kind: 'Fashion' },
+  { src: '/img/photos/fashion-08.webp', alt: 'Woman in white sunglasses and a pink printed headscarf with her hand at her cheek', kind: 'Fashion', print: true },
+  { src: '/img/photos/fashion-09.webp', alt: 'Smiling woman in white sunglasses and a printed headscarf', kind: 'Fashion' },
+  { src: '/img/photos/fashion-10.webp', alt: 'Two young men in sunglasses, one with a pearl necklace', kind: 'Fashion' },
+  { src: '/img/photos/fashion-11.webp', alt: 'Man in a blue ribbed sleeveless top with a silver chain on a grassy slope', kind: 'Fashion' },
+  { src: '/img/photos/fashion-12.webp', alt: 'Man in a grey blazer and black turtleneck looking up among palm leaves', kind: 'Fashion' },
+  { src: '/img/photos/fashion-13.webp', alt: 'Detail of a silver cross necklace and hoop earring on a black turtleneck', kind: 'Fashion' },
+  { src: '/img/photos/fashion-14.webp', alt: 'Detail of a grey blazer, silver rings and a crossed arm', kind: 'Fashion' },
+  { src: '/img/photos/fashion-15.webp', alt: 'Two women in Omen tops posed against a pink and red backdrop', kind: 'Fashion' },
+  { src: '/img/photos/fashion-16.webp', alt: 'Two women in Omen tops reclining on a grey sofa against red', kind: 'Fashion', print: true },
+  { src: '/img/photos/fashion-17.webp', alt: 'Woman in a pink Omen top with glasses and gold braids on a sofa', kind: 'Fashion' },
+  { src: '/img/photos/fashion-18.webp', alt: 'Close-up of a pink Omen crop top with a thorn print and beaded necklace', kind: 'Fashion' },
+  { src: '/img/photos/fashion-19.webp', alt: 'Two men in Omen shorts and tees against a red and pink studio', kind: 'Fashion', print: true },
+  { src: '/img/photos/fashion-20.webp', alt: 'Two men in black Omen jackets leaning against each other in a white studio', kind: 'Fashion' },
+  { src: '/img/photos/fashion-21.webp', alt: 'Back of a black denim jacket with red Omen lettering', kind: 'Fashion' },
+  { src: '/img/photos/fashion-22.webp', alt: 'Two men in black Omen jackets with pink heart panels', kind: 'Fashion' },
+  { src: '/img/photos/fashion-23.webp', alt: 'Two men in black Omen jackets and trousers full length in a white studio', kind: 'Fashion' },
+  { src: '/img/photos/fashion-24.webp', alt: 'Woman in a purple Omen hoodie and white earmuffs looking up', kind: 'Fashion' },
+  { src: '/img/photos/fashion-25.webp', alt: 'Woman in a purple Omen hoodie and shorts with her head tilted back', kind: 'Fashion' },
+  { src: '/img/photos/fashion-26.webp', alt: 'Close-up of a purple Omen zip hoodie with red nails and silver rings', kind: 'Fashion' },
+  { src: '/img/photos/fashion-27.webp', alt: 'Back view of purple Omen shorts with white lettering', kind: 'Fashion' },
+  { src: '/img/photos/fashion-28.webp', alt: 'Young man in a black Omen vest and cap standing before stacked crates at night', kind: 'Fashion' },
+  { src: '/img/photos/portrait-01.webp', alt: 'Man in glasses and a black jumper with a shell necklace, arms folded', kind: 'Portrait' },
+  { src: '/img/photos/portrait-02.webp', alt: 'Man in glasses with his chin on his fist and a shell necklace', kind: 'Portrait' },
+  { src: '/img/photos/portrait-03.webp', alt: 'Close portrait of a man in glasses with lips parted', kind: 'Portrait' },
+  { src: '/img/photos/portrait-04.webp', alt: 'Man in glasses resting his chin on his hand', kind: 'Portrait' },
+  { src: '/img/photos/portrait-05.webp', alt: 'Man in a grey blazer with a hoop earring and a cross chain, staring at the camera', kind: 'Portrait', print: true },
+  { src: '/img/photos/portrait-06.webp', alt: 'Man in a grey blazer and black turtleneck with a hoop earring', kind: 'Portrait' },
+  { src: '/img/photos/portrait-07.webp', alt: 'Man in a grey blazer looking down, hoop earring and cross chain', kind: 'Portrait' },
+  { src: '/img/photos/portrait-08.webp', alt: 'Profile of a man in a grey blazer with a hoop earring', kind: 'Portrait' },
+  { src: '/img/photos/portrait-09.webp', alt: 'Woman with long braids in a green patterned top leaning on a rail', kind: 'Portrait', print: true },
+  { src: '/img/photos/portrait-10.webp', alt: 'Woman in a green patterned top with braids, looking at the camera', kind: 'Portrait' },
+  { src: '/img/photos/portrait-11.webp', alt: 'Woman in braids looking back over her shoulder', kind: 'Portrait' },
+  { src: '/img/photos/portrait-12.webp', alt: 'Woman in braids seen through a blurred foreground rail', kind: 'Portrait' },
+  { src: '/img/photos/portrait-13.webp', alt: 'Woman in a black sequin top with her hair in buns, hand on her chest', kind: 'Portrait' },
+  { src: '/img/photos/portrait-14.webp', alt: 'Woman in a black sequin top with her hand in her hair at golden hour', kind: 'Portrait' },
+  { src: '/img/photos/portrait-15.webp', alt: 'Woman in a black sequin top and heart pendant looking away', kind: 'Portrait' },
 ];
 
 /** short looping clips: they start when scrolled into view and stay silent */
 export interface Motion { video: string; poster: string; w: number; h: number; alt: string }
 export const motion: Motion[] = [
-  { video: '/video/motion-1.mp4', poster: '/img/posters/motion-1.webp', w: 1080, h: 1920, alt: 'Man in sunglasses resting his chin on his hand' },
-  { video: '/video/motion-2.mp4', poster: '/img/posters/motion-2.webp', w: 576, h: 720, alt: 'Man in a red shirt standing on a hillside at sunset' },
-  { video: '/video/motion-3.mp4', poster: '/img/posters/motion-3.webp', w: 540, h: 676, alt: 'Black and white portrait of a man seated on a white sheet' },
-  { video: '/video/motion-4.mp4', poster: '/img/posters/motion-4.webp', w: 720, h: 1280, alt: 'Person crouching among tropical plants and red flowers' },
-  { video: '/video/motion-5.mp4', poster: '/img/posters/motion-5.webp', w: 720, h: 900, alt: 'Woman with long red locs lying on a green floor' },
-  { video: '/video/motion-6.mp4', poster: '/img/posters/motion-6.webp', w: 720, h: 900, alt: 'Woman on the phone with a handbag and a bottle of wine' },
-  { video: '/video/motion-7.mp4', poster: '/img/posters/motion-7.webp', w: 720, h: 900, alt: 'Black and white shot of a man sitting on a white backdrop' },
-  { video: '/video/motion-8.mp4', poster: '/img/posters/motion-8.webp', w: 720, h: 1280, alt: 'Silhouette of a person against a sunset with lens flare' },
+  { video: '/video/cine-1.mp4', poster: '/img/posters/cine-1.webp', w: 720, h: 900, alt: 'Woman with red braids on the phone, a yellow handbag and a wine bottle in front of her' },
+  { video: '/video/cine-2.mp4', poster: '/img/posters/cine-2.webp', w: 720, h: 900, alt: 'Woman with long red locs lying on the floor' },
+  { video: '/video/cine-3.mp4', poster: '/img/posters/cine-3.webp', w: 1080, h: 1920, alt: 'Man in sunglasses resting his chin on his hand in a dark room' },
+  { video: '/video/cine-4.mp4', poster: '/img/posters/cine-4.webp', w: 720, h: 1280, alt: 'Person crouching among tropical plants and red flowers' },
+  { video: '/video/cine-5.mp4', poster: '/img/posters/cine-5.webp', w: 540, h: 676, alt: 'Black and white shot of a man in a leather jacket smoking on a white sheet' },
+  { video: '/video/cine-6.mp4', poster: '/img/posters/cine-6.webp', w: 720, h: 900, alt: 'Black and white wide shot of a man seated on a white backdrop' },
+  { video: '/video/cine-7.mp4', poster: '/img/posters/cine-7.webp', w: 720, h: 1280, alt: 'Silhouette of a person against a sunset with lens flare' },
+  { video: '/video/cine-8.mp4', poster: '/img/posters/cine-8.webp', w: 576, h: 720, alt: 'Man in a red shirt standing on a hillside at sunset' },
 ];
 
 export const photoCoverage = [
@@ -292,7 +341,7 @@ export const experience = [
   },
 ];
 
-export const collaborators = ['Winnar', 'Carroo', 'Jeriq', 'Leroy Uwaifo'];
+export const collaborators = ['Winnar', 'Carroo', 'Jeriq', 'Leroy Uwaifo', 'Lekujj', 'Sahmlowkey'];
 
 export const education = [
   { school: 'Music Business Academy for Africa', course: 'Music Business Training Programme', dates: '2024 to 2025' },
@@ -324,10 +373,13 @@ export const modelCredits = [
   { name: 'C-Stand', author: 'KilianPohl', authorUrl: a('Kilianpohl91'), source: m('c-stand-a532607fea0d40908302201beff1ad48'), ...ccby },
   { name: 'Clapperboard', author: 'plaggy', authorUrl: a('plaggy'), source: m('cc0-clapperboard-b541acf3a4f040f98b1bbf4137a66d09'), ...ccby },
   { name: 'Gen Director Chair', author: 'dpirag', authorUrl: a('dpirag'), source: m('gen-director-chair-019d6cc2a37744e487da93c37d2ab7e7'), ...ccby },
-  { name: 'Vintage projector', author: 'Hana Soojin E Stoffels', authorUrl: a('hanastoffels'), source: m('gap-deco-object-vintage-projector-d6ed3f8ad84b47b5867e2addc3ccf586'), ...ccby },
   { name: 'Mirrorless camera', author: 'polyman Studio', authorUrl: a('Polyman_3D'), source: m('canon-eos-r6-mark-ii-mirrorless-camera-dcc49a84ea3f42ad9abef520b2d013cb'), ...ccby },
   { name: 'Stage Speaker - black', author: 'Sousinho', authorUrl: a('sousinho'), source: m('stage-speaker-black-f3209a6a45b844df92560099f982a508'), ...ccby },
   { name: 'Vintage Microphone', author: 'Klasy', authorUrl: a('Klasy'), source: m('vintage-microphone-a5986b39102f47c5b32b212365dd7276'), ...ccby },
   { name: 'Modern PC Desk Setup', author: 'Fahriyan Fikri Pradana', authorUrl: a('fahriyanfikripradana11'), source: m('modern-pc-desk-setup-3d-model-a02e91614dbe4f15b667ba80244e96a9'), ...ccby },
-  { name: 'Photographic film', author: 'Ola.Aleksandra.Wronska', authorUrl: a('Ola.Aleksandra.Wronska'), source: m('photographic-film-4c027ddd16d64191bbbc6dd7374dd880'), ...ccby },
+  { name: 'Work Desk (Meja Belajar)', author: 'henrysetyawan42', authorUrl: a('henrysetyawan42'), source: m('work-desk-meja-belajar-4c4d72de19354c69b02d76379c54d0b2'), ...ccby },
+  { name: 'Low-Poly curved Gaming Monitor', author: 'FrieDev', authorUrl: a('FrieDev'), source: m('low-poly-curved-gaming-monitor-1cd647c8621b4c67946a6448a2b5b09c'), ...ccby },
+  { name: 'Ergonomic mesh office chair', author: 'guillaumecrz', authorUrl: a('guillaumecrz'), source: m('ergonomic-mesh-office-chair-cd5ef0305d8545dd8cd934ebb99cf7d5'), ...ccby },
+  { name: 'Mechanical Keyboard - Aesthetic', author: 'M.Reslan', authorUrl: a('mreslan'), source: m('mechanical-keyboard-aesthetic-44bb12d306864e2cb4256a61d4168942'), ...ccby },
+  { name: 'PC Mouse type-R', author: 'rubykamen', authorUrl: a('rubykamen'), source: m('pc-mouse-type-r-b782768a5ec1453fb2587bd9d82aaf7e'), ...ccby },
 ];
