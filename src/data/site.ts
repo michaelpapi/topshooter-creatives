@@ -41,8 +41,8 @@ export const scenes: Scene[] = [
     name: 'AI Prompt Engineer',
     title: 'AI Prompt Engineer',
     slate: 'AI PROMPT ENGINEER',
-    lede: 'Prompts and agent workflows that take a brief from idea to finished media, with a person directing every step.',
-    description: 'Aduluso Nwaobasi designs prompts and agentic AI workflows for film, advertising and web projects, and has built and shipped sites for small businesses.',
+    lede: 'Prompts and agent workflows that take a brief from idea to finished media, with a person directing every step. His AI films and the sites he has built are here too.',
+    description: 'AI prompt engineering, agentic workflows, AI films and websites by Aduluso Nwaobasi of Topshooter Creatives.',
   },
   {
     id: 'music-videos',
@@ -181,6 +181,12 @@ export const musicProcess = [
 export const commercialWork: Film[] = [
   { role: 'AI film', video: '/video/ai-1.mp4', poster: '/img/posters/ai-1.webp', seconds: 125 },
   { role: 'AI film', video: '/video/ai-5.mp4', poster: '/img/posters/ai-5.webp', seconds: 72 },
+];
+
+/** AI commercials for Infinity: shown under AI Prompt Engineer and under Commercials and AI */
+export const aiCommercials: Film[] = [
+  { title: 'Infinity Custard', client: 'Infinity', role: 'AI commercial', video: '/video/infinity-custard.mp4', poster: '/img/posters/infinity-custard.webp', seconds: 31 },
+  { title: 'Infinity Foods', client: 'Infinity', role: 'AI commercial', video: '/video/infinity-foods.mp4', poster: '/img/posters/infinity-foods.webp', seconds: 35 },
 ];
 
 /** vertical fashion films */

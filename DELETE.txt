@@ -1,1 +1,1 @@
-public/img/portrait.webp
+public/og/commercials.jpg
