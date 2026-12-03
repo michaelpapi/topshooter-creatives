@@ -1389,6 +1389,7 @@ function applyLightWindow(s: Stage, camX: number) {
 /* boot                                                                 */
 
 export async function startSet(canvas: HTMLCanvasElement, opts: { skipIntro: boolean; startShot: number }) {
+  performance.mark('ts-start');
   const lowPower = window.matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4;
   let renderer: THREE.WebGLRenderer;
   try {
@@ -1527,33 +1528,82 @@ export async function startSet(canvas: HTMLCanvasElement, opts: { skipIntro: boo
     setTimeout(show, 6000);
   }
 
-  // the rest of the models
-  Promise.allSettled(slots.map(async (slot) => {
-    const sc = await load(slot.file);
-    const o = fit(slot, sc, lowPower);
-    o.position.x -= SET_X[slot.set];
-    s.sets[slot.set].add(o);
-    if (slot.tap) s.taps.push(o);
-    slot.done?.(o, s);
-  })).then(async () => {
-    // compile the new materials now, so the intro doesn't stutter
+  /* ---- props, in stages: only the set on screen gates the entrance ---- */
+  const loadSet = (set: number) =>
+    Promise.allSettled(
+      slots
+        .filter((slot) => slot.set === set)
+        .map(async (slot) => {
+          const sc = await load(slot.file);
+          const o = fit(slot, sc, lowPower);
+          o.position.x -= SET_X[slot.set];
+          s.sets[slot.set].add(o);
+          if (slot.tap) s.taps.push(o);
+          slot.done?.(o, s);
+        }),
+    );
+  /** compile a set's materials and draw it once, so its first real frame is cheap */
+  const readySet = async (set: number) => {
+    s.sets.forEach((g, k) => (g.visible = k === set));
+    applyLightWindow(s, SET_X[set]);
     try {
       await renderer.compileAsync(scene, camera);
     } catch {
       /* older drivers: compile on first draw instead */
     }
-    await prewarm();
+    performance.mark('ts-compiled-' + set);
+    await prewarm([set]);
+  };
+  const breathe = () => new Promise<void>((r) => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(() => r(), { timeout: 400 }) : setTimeout(r, 60)));
+  // sets come in one at a time; one the camera reaches early jumps the queue
+  const requested = new Map<number, Promise<void>>();
+  let chain: Promise<void> = Promise.resolve();
+  const bringIn = (i: number) => {
+    if (!requested.has(i)) {
+      chain = chain
+        .then(async () => {
+          await loadSet(i);
+          await breathe();
+          await readySet(i);
+          await breathe();
+        })
+        .catch(() => {});
+      requested.set(i, chain);
+    }
+    return requested.get(i)!;
+  };
+  const startSetIdx = KEYS[Math.min(opts.startShot, KEYS.length - 1)].set;
+  const order = SET_X.map((_, i) => i).sort((a, b) => Math.abs(a - startSetIdx) - Math.abs(b - startSetIdx));
+  (async () => {
+    requested.set(order[0], Promise.resolve());
+    performance.mark('ts-loading-first');
+    await loadSet(order[0]);
+    performance.mark('ts-first-loaded');
+    await readySet(order[0]);
+    performance.mark('ts-first-ready');
     arm();
     window.dispatchEvent(new CustomEvent('ts:models-ready'));
-  });
+    // while the entrance plays, only fetch the other files (no decoding yet)
+    const rest = [...new Set(slots.filter((slot) => slot.set !== order[0]).map((slot) => slot.file))];
+    rest.forEach((f) => fetch(urlFor(f)).catch(() => {}));
+    // then, once the entrance is over, bring the other sets in one at a time
+    await new Promise<void>((resolve) => {
+      if (skipIntro) setTimeout(resolve, 500);
+      else {
+        window.addEventListener('ts:intro-done', () => setTimeout(resolve, 600), { once: true });
+        setTimeout(resolve, 20000);
+      }
+    });
+    for (const i of order.slice(1)) await bringIn(i);
+  })();
   /** Draw each set once into a tiny target while the slate is held, so geometry
    *  and textures are already on the GPU when the camera first reaches them.
    *  One set at a time, with a breath in between. */
-  async function prewarm() {
+  async function prewarm(which: number[]) {
     try {
       const rt = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType });
       const was = s.sets.map((g) => g.visible);
-      for (let i = 0; i < s.sets.length; i++) {
+      for (const i of which) {
         s.sets.forEach((g, k) => (g.visible = k === i));
         const culled: THREE.Object3D[] = [];
         s.sets[i].traverse((o) => {
@@ -1581,7 +1631,7 @@ export async function startSet(canvas: HTMLCanvasElement, opts: { skipIntro: boo
     s.intro.armed = true;
   }
   // the slate is held until the set is ready; on a very slow machine, go anyway
-  setTimeout(arm, 9000);
+  setTimeout(arm, 6000);
 
   // apply a fixed camera at the starting shot
   measure();
@@ -1640,6 +1690,16 @@ export async function startSet(canvas: HTMLCanvasElement, opts: { skipIntro: boo
       last = now;
       return;
     }
+    // nothing is on screen yet (the slate or a dark stage covers the canvas): don't spend the
+    // main thread drawing, it is needed to load and compile the set
+    if (!s.intro.done && !s.intro.armed) {
+      last = now;
+      return;
+    }
+    if (root.classList.contains('stage-wait')) {
+      last = now;
+      return;
+    }
     const rawMs = now - last;
     const dt = Math.min(rawMs / 1000, 0.1);
     last = now;
@@ -1694,6 +1754,7 @@ export async function startSet(canvas: HTMLCanvasElement, opts: { skipIntro: boo
     // loading early would otherwise show up lit by the lens light alone
     const lit = s.intro.done || s.intro.t > 650;
     s.sets.forEach((g, idx) => (g.visible = lit && near(idx)));
+    if (s.intro.done && s.intro.armed) s.sets.forEach((_, idx) => near(idx) && !requested.has(idx) && bringIn(idx));
     applyLightWindow(s, s.cam.x);
 
     // lights
